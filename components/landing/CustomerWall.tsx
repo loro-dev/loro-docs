@@ -13,7 +13,7 @@ export default function CustomerWall() {
                 {/* Customer logos container */}
                 <div className="relative bg-zinc-900/40 backdrop-blur-sm p-8 md:p-12">
                     {/* Grid container */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6 md:gap-8 lg:gap-10">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8 lg:gap-10">
 
                         {/* Latch.bio */}
                         <div className="group">
@@ -63,22 +63,6 @@ export default function CustomerWall() {
                             </a>
                         </div>
 
-                        {/* Subset */}
-                        <div className="group">
-                            <a
-                                href="https://subset.so"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="flex items-center justify-center p-6 h-24 bg-zinc-800/30 border border-zinc-700/30 rounded-xl hover:border-zinc-600/50 hover:bg-zinc-800/50 transition-all duration-300 group"
-                            >
-                                <img
-                                    src="/images/subset.png"
-                                    alt="Subset"
-                                    className="max-w-[120px] max-h-12 w-auto h-auto brightness-[0.8] group-hover:brightness-100 transition-all duration-300"
-                                />
-                            </a>
-                        </div>
-
                         {/* Roomy */}
                         <div className="group">
                             <a
@@ -115,7 +99,7 @@ export default function CustomerWall() {
                         </div>
 
                         {/* AX Semantics */}
-                        <div className="group md:col-span-2 lg:col-span-1">
+                        <div className="group">
                             <a
                                 href="https://ax-semantics.com"
                                 target="_blank"
@@ -131,7 +115,7 @@ export default function CustomerWall() {
                         </div>
 
                         {/* Macro */}
-                        <div className="group md:col-span-2 lg:col-span-1">
+                        <div className="group">
                             <a
                                 href="https://macro.com"
                                 target="_blank"
