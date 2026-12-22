@@ -32,6 +32,12 @@ const SPONSOR_TIERS: SponsorTier[] = [
     showName: true,
     sponsors: [
       {
+        name: "ElevenLabs",
+        href: "https://elevenlabs.io",
+        avatar: "/images/sponsors/elevenlabs.webp",
+        isOrg: true,
+      },
+      {
         name: "Moises.ai",
         href: "https://moises.ai",
         avatar: "/images/sponsors/moises-ai.webp",
