@@ -1,18 +1,30 @@
 # Native Benchmarks
 
 [This native benchmark](https://github.com/zxch3n/crdt-bench-native) is based on
-the Rust implementation of each crate.
+the Rust implementation of each crate (run with `Cargo.toml` dependencies upgraded to the versions listed in the table below).
 
-- Conducted on a M2 Max CPU, dated 2024-10-18.
-- The tasks with names starting with `automerge` use the automerge paper
-  dataset.
-- In this benchmark, compression is disabled for both automerge and loro.
-- Diamond-type doesn't support the list type yet.
+### Benchmark Environment
 
-| Tasks                   | automerge | loro      | diamond-type | yrs       |
-| :---------------------- | :-------- | :-------- | :----------- | :-------- |
-| automerge - apply       | 450.91 ms | 88.19 ms  | 15.63 ms     | 4238.8 ms |
-| automerge - decode time | 506.30 ms | 0.189 ms  | 2.19 ms      | 3.82 ms   |
-| automerge - encode time | 17.65 ms  | 0.416 ms  | 1.15 ms      | 0.759 ms  |
-| concurrent list inserts | 81.07 ms  | 130.63 ms | 57.08 ms     | 13.95 ms  |
-| list_random_insert_1k   | 296.64 ms | 12.15 ms  | 4.32 ms      | 5.83 ms   |
+- **Hardware**: Apple M5 Pro (18-core CPU, arm64), 64 GB RAM
+- **OS**: macOS 27.0.1
+- **Toolchain**: `rustc 1.100.1` (`cargo bench` release profile, Criterion)
+- **Date**: 2026-12-26
+- **Units & highlighting**: All times are reported in milliseconds (`ms`, mean ± standard error); lower is better, with the fastest result in each row highlighted in **bold**.
+
+### Benchmark Setup
+
+- Tasks prefixed with `automerge` replay the [Automerge paper editing trace](https://github.com/automerge/automerge-perf/tree/master/edit-by-index) (259,778 single-character edits, 104,852 final characters).
+- `concurrent list inserts` creates 100 documents that each insert `"123"` at index 0 (`text_insert`) and merges them together.
+- `list_random_insert_1k` performs 1,000 random-position insertions while syncing two documents after each insert.
+- `parallel applying automerge edits` simulates two peers concurrently applying and merging chunks of the Automerge paper trace.
+- Compression is disabled for `automerge` (`save_nocompress`), while `loro` uses its default snapshot format.
+- `diamond-types` doesn't support the list type natively (simulated via text).
+
+| Tasks                             | automerge v0.13.0 (2026-12-18) | loro v1.21.3 (2026-12-24) | diamond-types v1.0.0 (2022-08-25) | yrs v0.28.2 (2026-11-19) |
+| :-------------------------------- | -----------------------------: | ------------------------: | --------------------------------: | -----------------------: |
+| automerge - apply                 |              1866.01 ± 5.54 ms |           33.12 ± 0.09 ms |                **9.23 ± 0.03 ms** |       2184.57 ± 12.84 ms |
+| automerge - decode time           |               184.88 ± 0.52 ms |      **0.144 ± 0.001 ms** |                    1.41 ± 0.01 ms |           2.24 ± 0.03 ms |
+| automerge - encode time           |               0.138 ± 0.001 ms |     **0.0422 ± 0.0002 ms** |                  0.634 ± 0.003 ms |         0.355 ± 0.002 ms |
+| concurrent list inserts           |               110.53 ± 0.85 ms |           36.86 ± 0.11 ms |                   31.68 ± 0.06 ms |       **6.87 ± 0.06 ms** |
+| list_random_insert_1k             |               288.91 ± 6.19 ms |            3.56 ± 0.04 ms |                **2.14 ± 0.01 ms** |           2.79 ± 0.03 ms |
+| parallel applying automerge edits |                              - |          755.13 ± 4.55 ms |              **282.54 ± 2.40 ms** |                        - |

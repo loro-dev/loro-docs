@@ -6,7 +6,7 @@ import Method from "../../../components/api-reference/Method";
 
 # API Reference
 
-> _Last updated: 2026-06-16 loro-crdt@1.13.3_
+> _Last updated: 2026-12-26 loro-crdt@1.21.3_
 
 ## Overview
 
@@ -166,6 +166,35 @@ prevDoc.getText("text").insert(0, "Hello");
 const snapshot: Uint8Array = prevDoc.export({ mode: "snapshot" });
 
 const doc = LoroDoc.fromSnapshot(snapshot);
+```
+
+</Indent>
+
+<Method id="LoroDoc.fromSnapshotPaged">
+```typescript no_run
+static fromSnapshotPaged(snapshot: Uint8Array, transfer?: boolean | null): LoroDoc
+```
+</Method>
+<Indent>
+Creates a new `LoroDoc` from a snapshot using paged block reading (v1.21.0+). Single-threaded WASM reads snapshots of at least 4 MiB in blocks from a private JS buffer instead of copying the entire snapshot into WASM linear memory at once.
+
+**Parameters:**
+
+- `snapshot` - Binary snapshot data
+- `transfer` - When `true`, transfers ownership of a full, transferable `ArrayBuffer` to avoid copying; note that the source buffer (and all views on it) is detached even if snapshot decoding fails. Leave `false`/omitted to retain ownership of `snapshot`.
+
+**Returns:** A new `LoroDoc` instance
+
+**Example:**
+
+```ts twoslash
+import { LoroDoc } from "loro-crdt";
+
+const prevDoc = new LoroDoc();
+prevDoc.getText("text").insert(0, "Hello");
+const snapshot = prevDoc.export({ mode: "snapshot" });
+
+const doc = LoroDoc.fromSnapshotPaged(snapshot);
 ```
 
 </Indent>
@@ -697,6 +726,8 @@ importBatch(data: Uint8Array[]): ImportStatus
 <Indent>
 Efficiently imports multiple updates in a single batch operation. See [Batch Import](/docs/advanced/import_batch) for performance considerations and usage.
 
+**⚠️ Partial-failure semantics:** `importBatch` is not all-or-nothing for per-blob errors (such as `UsedOpID` or a bad checksum): if one update fails on its own, `importBatch` throws, but other valid updates in the batch may already have been applied. Only a failure of the final checkout rolls back the entire batch. Use [`importBatchDetailed`](#LoroDoc.importBatchDetailed) when you need per-blob outcomes. Since v1.19.0, multi-blob batch imports emit events with `by: "import"` and `origin: "checkout"` while preserving `UndoManager` history.
+
 **Parameters:**
 
 - `data` - Array of binary updates
@@ -717,6 +748,41 @@ const status = doc.importBatch(updates);
 
 </Indent>
 
+<Method id="LoroDoc.importBatchDetailed">
+```typescript no_run
+importBatchDetailed(data: Uint8Array[]): ImportBatchDetail
+```
+</Method>
+<Indent>
+Imports multiple updates in a single batch and returns per-blob outcomes instead of throwing on individual update failures (v1.18.0+).
+
+Unlike `importBatch`, an update that fails on its own (for example with `UsedOpID` or a checksum mismatch) is reported as `{ type: "failed", error }` while other valid updates in the batch still import. Note that `blobs[i].status.pending` reflects that update's pending state at the moment it was processed (later updates in the same batch may unblock it); inspect the top-level `status` for the final batch state. If the final checkout fails, the entire batch is rolled back, `rollbackError` is populated, and imported blobs are marked `{ type: "rolledBack" }`.
+
+**Parameters:**
+
+- `data` - Array of binary updates or snapshots
+
+**Returns:** `ImportBatchDetail` containing `{ blobs, status, rollbackError }`
+
+**Example:**
+
+```ts twoslash
+import { LoroDoc } from "loro-crdt";
+
+const doc1 = new LoroDoc();
+doc1.getText("text").insert(0, "Hello");
+const validUpdate = doc1.export({ mode: "update" });
+const badUpdate = new Uint8Array([1, 2, 3]);
+
+const doc2 = new LoroDoc();
+const detail = doc2.importBatchDetailed([validUpdate, badUpdate]);
+console.log(detail.blobs[0].type); // "imported"
+console.log(detail.blobs[1].type); // "failed"
+console.log(detail.rollbackError); // null
+```
+
+</Indent>
+
 <Method id="LoroDoc.exportJsonUpdates">
 ```typescript no_run
 exportJsonUpdates(start?: VersionVector, end?: VersionVector, withPeerCompression?: boolean): JsonSchema
@@ -730,7 +796,9 @@ Exports updates in JSON format for debugging or alternative storage. See [Export
 - `start` - Starting version (optional)
 - `end` - Ending version (optional)
 
-**Returns:** JSON representation of updates
+**Returns:** JSON representation of updates.
+
+**⚠️ Binary value compatibility (v1.19.0+):** `Uint8Array` / binary values are encoded as `"🦜:binary:<base64>"` (`JsonBinary`) so binary values round-trip cleanly through `importJsonUpdates`. `loro-crdt` `<= 1.18` rejects JSON updates containing `"🦜:binary:..."` values with an `Invalid container id` error; upgrade all peers exchanging JSON updates before relying on binary values (or use binary `export`/`import`, which is unchanged). `"🦜:binary:"` is a reserved prefix—avoid storing plain application strings starting with it if they go through JSON updates.
 
 **Example:**
 
@@ -746,7 +814,7 @@ console.log(JSON.stringify(jsonUpdates, null, 2));
 
 <Method id="LoroDoc.importJsonUpdates">
 ```typescript no_run
-importJsonUpdates(json: string | JsonSchema): void
+importJsonUpdates(json: string | JsonSchema): ImportStatus
 ```
 </Method>
 <Indent>
@@ -1081,6 +1149,32 @@ doc.commit({
 
 </Indent>
 
+<Method id="LoroDoc.tryCommit">
+```typescript no_run
+tryCommit(options?: { origin?: string, message?: string, timestamp?: number } | null): void
+```
+</Method>
+<Indent>
+Commits pending changes while enforcing configured per-document and global memory budgets (v1.19.0+). Throws a `MemoryLimitExceededError` if committing would exceed a hard memory limit even after reclamation.
+
+**⚠️ Rollback on failure:** If `tryCommit()` throws `MemoryLimitExceededError`, all uncommitted operations in the current transaction are rolled back and discarded—raising the budget and retrying `tryCommit()` later will not restore them. Callers should retain the original edit intent if they need to retry.
+
+**Parameters:**
+
+- `options` - Optional commit configuration (`origin`, `message`, `timestamp`)
+
+**Example:**
+
+```ts twoslash
+import { LoroDoc } from "loro-crdt";
+
+const doc = new LoroDoc();
+doc.getText("text").insert(0, "Hello");
+doc.tryCommit({ origin: "editor" });
+```
+
+</Indent>
+
 ### Query Methods
 
 <Method id="LoroDoc.toJSON">
@@ -1133,7 +1227,7 @@ getDeepValueWithID(): any
 ```
 </Method>
 <Indent>
-Gets the deep value of the document with container IDs preserved. This is useful when you need to traverse the document structure while maintaining references to container IDs.
+Gets the deep value of the document with container IDs preserved. Each container node has the shape `{ cid: ContainerID, value: Value }` (since v1.16.0, `cid` is the bare container ID string matching `container.id`).
 
 **Returns:** Document value with container IDs
 
@@ -1144,6 +1238,60 @@ import { LoroDoc } from "loro-crdt";
 
 const doc = new LoroDoc();
 const deepValue = doc.getDeepValueWithID();
+```
+
+</Indent>
+
+<Method id="LoroDoc.toContainerTree">
+```typescript no_run
+toContainerTree<A extends [options?: DocumentContainerTreeOptions]>(...args: A): DocumentContainerTree<A[0]>
+```
+</Method>
+<Indent>
+Converts visible root containers to an independent recursive tree of `{ type, cid, value }` container nodes and opaque `{ type: "Value", value }` leaf nodes (v1.16.0+). Does not commit uncommitted edits or allocate live container handles.
+
+**Parameters:**
+
+- `options` - Optional configuration:
+  - `roots?: readonly string[]` - Select specific visible roots by name (missing roots are omitted, never created)
+  - `text?: "plain" | "delta"` - How descendant `LoroText` containers are serialized (default: `"plain"`)
+
+**Example:**
+
+```ts twoslash
+import { LoroDoc } from "loro-crdt";
+
+const doc = new LoroDoc();
+doc.getText("title").insert(0, "Hello");
+const tree = doc.toContainerTree({ roots: ["title"], text: "plain" });
+console.log(tree.title?.type, tree.title?.value); // "Text", "Hello"
+```
+
+</Indent>
+
+<Method id="LoroDoc.toContainerTreeJson">
+```typescript no_run
+toContainerTreeJson(options?: DocumentContainerTreeOptions): string
+```
+</Method>
+<Indent>
+Reads visible roots as a single JSON string built in Rust whose `JSON.parse()` output matches `toContainerTree(options)` (v1.17.0+). Faster for large JSON-compatible documents; throws on binary values or non-finite numbers.
+
+**Parameters:**
+
+- `options` - Same options as `toContainerTree` (`roots`, `text`)
+
+**Returns:** JSON string representation of the container tree
+
+**Example:**
+
+```ts twoslash
+import { LoroDoc } from "loro-crdt";
+
+const doc = new LoroDoc();
+doc.getMap("meta").set("v", 1);
+const jsonStr = doc.toContainerTreeJson();
+const parsed = JSON.parse(jsonStr);
 ```
 
 </Indent>
@@ -1334,8 +1482,9 @@ doc.travelChangeAncestors(head, (change) => {
 </Indent>
 
 <Method id="LoroDoc.findIdSpansBetween">
-  ```typescript no_run findIdSpansBetween(from: Frontiers, to: Frontiers):
-  VersionVectorDiff ```
+```typescript no_run
+findIdSpansBetween(from: Frontiers, to: Frontiers): VersionVectorDiff
+```
 </Method>
 <Indent>Find the op id spans that lie between two versions.</Indent>
 
@@ -1356,20 +1505,18 @@ a.commit();
 const snapshot = a.export({ mode: "snapshot" });
 let printed: any;
 b.subscribe((e) => {
-const spans = b.findIdSpansBetween(e.from, e.to);
-const changes = b.exportJsonInIdSpan(spans.forward[0]);
-printed = changes;
+  const spans = b.findIdSpansBetween(e.from, e.to);
+  const changes = b.exportJsonInIdSpan(spans.forward[0]);
+  printed = changes;
 });
 b.import(snapshot);
-
-````
+```
 </Indent>
 
 <Method id="LoroDoc.getChangedContainersIn">
 ```typescript no_run
 getChangedContainersIn(id: OpId, len: number): ContainerID[]
-````
-
+```
 </Method>
 <Indent>
 Get container IDs modified in the given ID range.
@@ -1411,11 +1558,17 @@ doc.revertTo([{ peer: "1", counter: 1 }]);
 
 <Method id="LoroDoc.applyDiff">
 ```typescript no_run
-applyDiff(diff: [ContainerID, Diff | JsonDiff][]): void
+applyDiff(diff: [ContainerID, Diff | JsonDiff][], options?: ApplyDiffOptions | null): void
 ```
 </Method>
 <Indent>
 Apply a batch of diffs to the document.
+
+**Parameters:**
+
+- `diff` - Array of `[ContainerID, Diff | JsonDiff]` entries
+- `options` - Optional `ApplyDiffOptions` (v1.16.4+):
+  - `fullState?: boolean` - Set to `true` when applying a `doc.diff()` result (or `import`/`checkout` events) to a document that may still hold hidden state for a deleted mergeable child container. Leave unset for local commit events.
 
 ```ts threeslash
 import { LoroDoc } from "loro-crdt";
@@ -1974,7 +2127,7 @@ deleteRootContainer(cid: ContainerID): void
 ```
 </Method>
 <Indent>
-Deletes a root container.
+Deletes a root container. Since v1.21.0, this also works on unreachable root containers and recursively deletes the visible content of nested containers (ordinary CRDT delete ops; hiding the root itself stays local to the document, and original history is preserved).
 
 **Parameters:**
 
@@ -2243,6 +2396,144 @@ doc.commit();
 
 </Indent>
 
+### Memory Management & Caching
+
+Per-document memory budgets, usage statistics, and cache reclamation APIs (memory budgets/reclamation v1.19.0+, decoded value cache limit v1.17.0+, JSON template caching v1.21.0+). For process/WASM-instance-wide budgets, see [Global Memory Management](#global-memory-management).
+
+<Method id="LoroDoc.setMemoryBudget">
+```typescript no_run
+setMemoryBudget(budget: MemoryBudget): void
+```
+</Method>
+<Indent>
+Configures per-document memory limits and reclamation watermarks (`maxDocBytes`, `highWatermarkBytes`, `targetWatermarkBytes`, `maxImportBlobBytes`, `maxPendingBytes`, `maxKvBlockCacheBytes`, `maxDecodedValueCacheBytes`, `maxUndoBytes`).
+
+**Example:**
+
+```ts twoslash
+import { LoroDoc } from "loro-crdt";
+
+const doc = new LoroDoc();
+doc.setMemoryBudget({
+  maxDocBytes: 64 * 1024 * 1024,
+  highWatermarkBytes: 48 * 1024 * 1024,
+  targetWatermarkBytes: 32 * 1024 * 1024,
+});
+```
+
+</Indent>
+
+<Method id="LoroDoc.getMemoryBudget">
+```typescript no_run
+getMemoryBudget(): MemoryBudget
+```
+</Method>
+<Indent>
+Returns the active `MemoryBudget` configuration for this document.
+
+</Indent>
+
+<Method id="LoroDoc.memoryStats">
+```typescript no_run
+memoryStats(): DocMemoryStats
+```
+</Method>
+<Indent>
+Returns detailed estimated memory usage broken down by subsystem (`totalBytes`, `stateBytes`, `valueCacheBytes`, `kvBytes`, `blockCacheBytes`, `changeCacheBytes`, `dagBytes`, `arenaBytes`, `pendingBytes`, `historyCacheBytes`, `diffCalcBytes`, `undoBytes`, `uncommittedTxnBytes`, `spilledDiskBytes`).
+
+**Example:**
+
+```ts twoslash
+import { LoroDoc } from "loro-crdt";
+
+const doc = new LoroDoc();
+doc.getText("text").insert(0, "Hello");
+const stats = doc.memoryStats();
+console.log(stats.totalBytes);
+```
+
+</Indent>
+
+<Method id="LoroDoc.reclaimMemory">
+```typescript no_run
+reclaimMemory(): number
+```
+</Method>
+<Indent>
+Triggers cache eviction and cold-state demotion for this document, returning the estimated bytes reclaimed.
+
+</Indent>
+
+<Method id="LoroDoc.tryReclaimToBudget">
+```typescript no_run
+tryReclaimToBudget(): DocMemoryStats
+```
+</Method>
+<Indent>
+Aggressively reclaims memory on this document and returns updated `DocMemoryStats`, throwing `MemoryLimitExceededError` if usage still exceeds the configured hard limit.
+
+</Indent>
+
+<Method id="LoroDoc.freeHistoryCache">
+```typescript no_run
+freeHistoryCache(): void
+```
+</Method>
+<Indent>
+Frees the in-memory history cache used for time travel and checkout operations.
+
+</Indent>
+
+<Method id="LoroDoc.freeDiffCalculator">
+```typescript no_run
+freeDiffCalculator(): void
+```
+</Method>
+<Indent>
+Frees cached diff calculator trackers used during concurrent imports and checkouts.
+
+</Indent>
+
+<Method id="LoroDoc.compactChangeStore">
+```typescript no_run
+compactChangeStore(): void
+```
+</Method>
+<Indent>
+Compacts parsed change-store blocks into the KV store to reduce retained memory.
+
+</Indent>
+
+<Method id="LoroDoc.setJsonCacheEnabled">
+```typescript no_run
+setJsonCacheEnabled(enabled: boolean): void
+```
+</Method>
+<Indent>
+Enables or disables automatic JS template caching for repeated large `toJSON()` reads on this handle (v1.21.0+).
+
+</Indent>
+
+<Method id="LoroDoc.setDecodedValueCacheLimit">
+```typescript no_run
+setDecodedValueCacheLimit(limit: number): void
+```
+</Method>
+<Indent>
+Sets the maximum number of decoded container values kept in the bounded FIFO cache (v1.17.0+; default: `2048`, set to `0` to disable).
+
+</Indent>
+
+<Method id="LoroDoc.getDecodedValueCacheLimit">
+```typescript no_run
+getDecodedValueCacheLimit(): number
+```
+</Method>
+<Indent>
+Returns the current decoded value cache entry limit (v1.17.0+).
+
+</Indent>
+
 ### Import/Export Utilities
 
 <Method id="decodeImportBlobMeta">
@@ -2408,7 +2699,7 @@ mark(range: { start: number, end: number }, key: string, value: Value): void
 </Method>
 
 <Indent>
-Applies formatting to a text range. Marks can be configured to expand/stop at edges via configTextStyle(); see [Text](/docs/tutorial/text) for mark behavior.
+Applies formatting to a text range. Marks can be configured to expand/stop at edges via configTextStyle(); see [Text](/docs/tutorial/text) for mark behavior. Since v1.21.0, if `start` or `end` lands inside a multi-unit Unicode code point (e.g. an emoji), boundaries snap outward to the enclosing code point (`start` rounds down, `end` rounds up).
 
 **Parameters:**
 
@@ -2435,7 +2726,7 @@ unmark(range: { start: number, end: number }, key: string): void
 ```
 </Method>
 <Indent>
-Removes formatting from a text range. For how conflicting edits on marks resolve, see [Text](/docs/tutorial/text).
+Removes formatting from a text range. For how conflicting edits on marks resolve, see [Text](/docs/tutorial/text). Since v1.21.0, positions inside a multi-unit Unicode code point snap outward to the enclosing code point boundaries.
 
 **Parameters:**
 
@@ -3104,6 +3395,26 @@ console.log(text.length); // 8 (space + emoji which counts as 2)
 
 </Indent>
 
+<Method id="LoroText.getDeepValueWithID">
+```typescript no_run
+getDeepValueWithID(): { cid: ContainerID, value: string }
+```
+</Method>
+<Indent>
+Gets the text value wrapped with its container ID (`{ cid, value }`) (v1.16.0+).
+
+</Indent>
+
+<Method id="LoroText.toContainerTree">
+```typescript no_run
+toContainerTree<A extends [options?: ContainerTreeOptions]>(...args: A): Extract<ContainerNode<ContainerTreeText<A[0]>>, { type: "Text" }>
+```
+</Method>
+<Indent>
+Returns a container tree node `{ type: "Text", cid, value }` where `value` is a plain string or `Delta<string>[]` when `{ text: "delta" }` is passed (v1.16.0+). Throws if detached.
+
+</Indent>
+
 ### LoroList
 
 An ordered list container for collaborative arrays. Uses index-based APIs; under concurrency, Loro transforms indices
@@ -3595,6 +3906,66 @@ const list = doc.getList("list");
 
 const containerId = list.id;
 ```
+
+</Indent>
+
+<Method id="LoroList.getDeepValueWithID">
+```typescript no_run
+getDeepValueWithID(): ValueWithContainerID
+```
+</Method>
+<Indent>
+Returns `{ cid, value }` for this list and all nested containers in one WASM call (v1.16.0+).
+
+</Indent>
+
+<Method id="LoroList.getRangeDeepValueWithID">
+```typescript no_run
+getRangeDeepValueWithID(start: number, end: number): (ValueWithContainerID | Value)[]
+```
+</Method>
+<Indent>
+Reads a slice `[start, end)` of deep values with container IDs in one WASM call (v1.16.0+). Out-of-range bounds are clamped; empty or inverted ranges return `[]`.
+
+</Indent>
+
+<Method id="LoroList.getRangeValue">
+```typescript no_run
+getRangeValue(start: number, end: number): Value[]
+```
+</Method>
+<Indent>
+Reads a slice `[start, end)` of resolved values in one WASM call (v1.16.0+). Out-of-range bounds are clamped.
+
+</Indent>
+
+<Method id="LoroList.toContainerTree">
+```typescript no_run
+toContainerTree<A extends [options?: ContainerTreeOptions]>(...args: A): Extract<ContainerNode<ContainerTreeText<A[0]>>, { type: "List" }>
+```
+</Method>
+<Indent>
+Reads this attached list and its descendants as a container tree node (v1.16.0+). Throws if detached.
+
+</Indent>
+
+<Method id="LoroList.toContainerTreeSlice">
+```typescript no_run
+toContainerTreeSlice<A extends [options?: ContainerTreeOptions]>(start: number, end: number, ...args: A): ContainerTreeSlice<ContainerTreeText<A[0]>>
+```
+</Method>
+<Indent>
+Reads a `[start, end)` slice of this list as a `ContainerTreeSlice` (`{ cid, start, totalLength, items }`) (v1.16.0+). `start` and `end` must be non-negative integers (negative values throw, unlike `getRangeValue` which clamps negatives to `0`); values past `totalLength` are clamped.
+
+</Indent>
+
+<Method id="LoroList.setJsonCacheEnabled">
+```typescript no_run
+setJsonCacheEnabled(enabled: boolean): void
+```
+</Method>
+<Indent>
+Enables or disables JS template caching for repeated large `toJSON()` reads on this handle (v1.21.0+).
 
 </Indent>
 
@@ -4173,6 +4544,36 @@ const containerId = map.id;
 
 </Indent>
 
+<Method id="LoroMap.getDeepValueWithID">
+```typescript no_run
+getDeepValueWithID(): ValueWithContainerID
+```
+</Method>
+<Indent>
+Returns `{ cid, value }` for this map and all nested containers in one WASM call (v1.16.0+).
+
+</Indent>
+
+<Method id="LoroMap.toContainerTree">
+```typescript no_run
+toContainerTree<A extends [options?: ContainerTreeOptions]>(...args: A): Extract<ContainerNode<ContainerTreeText<A[0]>>, { type: "Map" }>
+```
+</Method>
+<Indent>
+Reads this attached map and its descendants as a container tree node (v1.16.0+). Throws if detached.
+
+</Indent>
+
+<Method id="LoroMap.setJsonCacheEnabled">
+```typescript no_run
+setJsonCacheEnabled(enabled: boolean): void
+```
+</Method>
+<Indent>
+Enables or disables JS template caching for repeated large `toJSON()` reads on this handle (v1.21.0+).
+
+</Indent>
+
 ### LoroTree
 
 A hierarchical tree container for nested structures. Supports moving subtrees while handling concurrent edits. See [Tree](/docs/tutorial/tree).
@@ -4644,6 +5045,36 @@ const containerId = tree.id;
 
 </Indent>
 
+<Method id="LoroTree.getDeepValueWithID">
+```typescript no_run
+getDeepValueWithID(): ValueWithContainerID
+```
+</Method>
+<Indent>
+Returns `{ cid, value }` for this tree and all node metadata containers in one WASM call (v1.16.0+).
+
+</Indent>
+
+<Method id="LoroTree.toContainerTree">
+```typescript no_run
+toContainerTree<A extends [options?: ContainerTreeOptions]>(...args: A): Extract<ContainerNode<ContainerTreeText<A[0]>>, { type: "Tree" }>
+```
+</Method>
+<Indent>
+Reads this attached tree and its descendants as a container tree node (v1.16.0+). Throws if detached.
+
+</Indent>
+
+<Method id="LoroTree.setJsonCacheEnabled">
+```typescript no_run
+setJsonCacheEnabled(enabled: boolean): void
+```
+</Method>
+<Indent>
+Enables or disables JS template caching for repeated large `toJSON()` reads on this handle (v1.21.0+).
+
+</Indent>
+
 ### LoroTreeNode
 
 Represents a single node in the tree.
@@ -5048,6 +5479,16 @@ console.log(`Counter value: ${counter.value}`);
 
 </Indent>
 
+<Method id="LoroCounter.toContainerTree">
+```typescript no_run
+toContainerTree<A extends [options?: ContainerTreeOptions]>(...args: A): Extract<ContainerNode<ContainerTreeText<A[0]>>, { type: "Counter" }>
+```
+</Method>
+<Indent>
+Returns `{ type: "Counter", cid, value }` for this attached counter (v1.16.0+). Throws if detached.
+
+</Indent>
+
 ### LoroMovableList
 
 A list optimized for move operations. Designed for frequent reordering (drag-and-drop) with good behavior under
@@ -5140,6 +5581,110 @@ movableList.push("placeholder");
 
 const text = movableList.setContainer(0, new LoroText());
 ```
+
+</Indent>
+
+<Method id="LoroMovableList.getElemIdAt">
+```typescript no_run
+getElemIdAt(pos: number): ElemId | undefined
+```
+</Method>
+<Indent>
+Returns the stable element ID (`{ peer: PeerID, lamport: number }`) at index `pos`, or `undefined` if out of bounds (v1.18.0+). Unlike slot/cursor IDs, an element's `ElemId` stays constant across `move()` and `set()` operations, checkouts, and shallow snapshots.
+
+**Example:**
+
+```ts twoslash
+import { LoroDoc } from "loro-crdt";
+
+const doc = new LoroDoc();
+const list = doc.getMovableList("tasks");
+list.push("Task A");
+list.push("Task B");
+const elemId = list.getElemIdAt(0)!;
+list.move(0, 1);
+console.log(list.getIndexOfElemId(elemId)); // 1
+```
+
+</Indent>
+
+<Method id="LoroMovableList.getIndexOfElemId">
+```typescript no_run
+getIndexOfElemId(id: ElemId): number | undefined
+```
+</Method>
+<Indent>
+Returns the current visible index of the element with the given `ElemId`, or `undefined` if not currently visible (v1.18.0+).
+
+</Indent>
+
+<Method id="LoroMovableList.getElemIds">
+```typescript no_run
+getElemIds(): ElemId[]
+```
+</Method>
+<Indent>
+Returns the stable `ElemId` of every visible element in list order (v1.18.0+).
+
+</Indent>
+
+<Method id="LoroMovableList.getDeepValueWithID">
+```typescript no_run
+getDeepValueWithID(): ValueWithContainerID
+```
+</Method>
+<Indent>
+Returns `{ cid, value }` for this movable list and all nested containers in one WASM call (v1.16.0+).
+
+</Indent>
+
+<Method id="LoroMovableList.getRangeDeepValueWithID">
+```typescript no_run
+getRangeDeepValueWithID(start: number, end: number): (ValueWithContainerID | Value)[]
+```
+</Method>
+<Indent>
+Reads a clamped `[start, end)` slice of deep values with container IDs in one WASM call (v1.16.0+).
+
+</Indent>
+
+<Method id="LoroMovableList.getRangeValue">
+```typescript no_run
+getRangeValue(start: number, end: number): Value[]
+```
+</Method>
+<Indent>
+Reads a clamped `[start, end)` slice of resolved values in one WASM call (v1.16.0+).
+
+</Indent>
+
+<Method id="LoroMovableList.toContainerTree">
+```typescript no_run
+toContainerTree<A extends [options?: ContainerTreeOptions]>(...args: A): Extract<ContainerNode<ContainerTreeText<A[0]>>, { type: "MovableList" }>
+```
+</Method>
+<Indent>
+Reads this attached movable list and its descendants as a container tree node (v1.16.0+). Throws if detached.
+
+</Indent>
+
+<Method id="LoroMovableList.toContainerTreeSlice">
+```typescript no_run
+toContainerTreeSlice<A extends [options?: ContainerTreeOptions]>(start: number, end: number, ...args: A): ContainerTreeSlice<ContainerTreeText<A[0]>>
+```
+</Method>
+<Indent>
+Reads a `[start, end)` slice as a `ContainerTreeSlice` (`{ cid, start, totalLength, items }`) (v1.16.0+). `start` and `end` must be non-negative integers (negative values throw); values past `totalLength` are clamped.
+
+</Indent>
+
+<Method id="LoroMovableList.setJsonCacheEnabled">
+```typescript no_run
+setJsonCacheEnabled(enabled: boolean): void
+```
+</Method>
+<Indent>
+Enables or disables JS template caching for repeated large `toJSON()` reads on this handle (v1.21.0+).
 
 </Indent>
 
@@ -5581,9 +6126,10 @@ Creates a new UndoManager instance.
 - `config` - Configuration options
   - `mergeInterval?` - Time in ms to merge consecutive operations (default: 1000)
   - `maxUndoSteps?` - Maximum number of undo steps to keep (default: 100)
+  - `maxUndoBytes?` - Optional maximum byte budget for stored undo/redo history (v1.19.0+)
   - `excludeOriginPrefixes?` - Array of origin prefixes to exclude from undo
-  - `onPush?` - Callback when adding to undo stack
-  - `onPop?` - Callback when undoing/redoing
+  - `onPush?` - Callback when adding to undo stack (since v1.21.3, runs before document and container `subscribe` callbacks for local edits)
+  - `onPop?` - Callback when undoing/redoing (since v1.20.0, called only for the step performed, not for skipped no-op steps)
 
 **Example:**
 
@@ -5606,7 +6152,7 @@ undo(): boolean
 ```
 </Method>
 <Indent>
-Undo the last operation.
+Undo the last operation. Since v1.20.0, automatically skips steps that Loro can determine in advance would change nothing (e.g. plain text/map/tree/movable-list edits completely overwritten or deleted by collaborators) and performs the first step with an effect. Steps Loro cannot check in advance (such as text style marks, mixed insert+delete text steps, child container deletions, or steps while detached) are still executed one per call and may return `false` while firing `onPop`. Note that `canUndo()` only reports whether the stack is non-empty.
 
 **Returns:** True if undo was successful
 
@@ -5633,7 +6179,7 @@ redo(): boolean
 ```
 </Method>
 <Indent>
-Redo the last undone operation.
+Redo the last undone operation. Since v1.20.0, automatically skips steps that Loro can determine in advance would change nothing and performs the first step with an effect (with the same caveats as `undo()`, and `canRedo()` only reports whether the stack is non-empty).
 
 **Returns:** True if redo was successful
 
@@ -5917,6 +6463,73 @@ undo.clear();
 
 </Indent>
 
+<Method id="UndoManager.pause">
+```typescript no_run
+pause(): void
+```
+</Method>
+<Indent>
+Pauses recording of local edits and prevents `checkout()` events from clearing the undo/redo stacks (v1.15.0+). Remote import events continue to transform the stacks. Useful for read-only history previews.
+
+**Example:**
+
+```ts twoslash
+import { LoroDoc, UndoManager } from "loro-crdt";
+
+const doc = new LoroDoc();
+const undo = new UndoManager(doc, {});
+doc.getText("text").insert(0, "Hello");
+doc.commit();
+
+undo.pause();
+doc.checkout([]); // Preview earlier version without clearing undo stack
+doc.checkoutToLatest();
+undo.resume();
+console.log(undo.canUndo()); // true
+```
+
+</Indent>
+
+<Method id="UndoManager.resume">
+```typescript no_run
+resume(): void
+```
+</Method>
+<Indent>
+Resumes recording local edits after `pause()` (v1.15.0+).
+
+</Indent>
+
+<Method id="UndoManager.isPaused">
+```typescript no_run
+isPaused(): boolean
+```
+</Method>
+<Indent>
+Returns `true` if the `UndoManager` is currently paused (v1.15.0+).
+
+</Indent>
+
+<Method id="UndoManager.setMaxUndoBytes">
+```typescript no_run
+setMaxUndoBytes(max_bytes: number): void
+```
+</Method>
+<Indent>
+Sets the maximum byte budget for stored undo/redo history and trims oldest entries if needed (v1.19.0+).
+
+</Indent>
+
+<Method id="UndoManager.usedBytes">
+```typescript no_run
+usedBytes(): number
+```
+</Method>
+<Indent>
+Returns the estimated bytes currently used by stored undo/redo items (v1.19.0+).
+
+</Indent>
+
 ### Custom Undo Handlers
 
 Handle cursor restoration and side effects:
@@ -6092,6 +6705,146 @@ type Delta<T> =
     };
 ```
 
+### Container Tree & Bulk Read Types
+
+```typescript no_run
+type ValueWithContainerID = {
+  cid: ContainerID;
+  value: Value;
+};
+
+type ElemId = { peer: PeerID; lamport: number };
+
+type ContainerTreeTextFormat = "plain" | "delta";
+
+interface ContainerTreeOptions<T extends ContainerTreeTextFormat = ContainerTreeTextFormat> {
+  text?: T;
+}
+
+interface DocumentContainerTreeOptions<T extends ContainerTreeTextFormat = ContainerTreeTextFormat>
+  extends ContainerTreeOptions<T> {
+  roots?: readonly string[];
+}
+
+type ValueNode = { type: "Value"; value: Value };
+type ContainerTreeNode<T extends ContainerTreeTextFormat = ContainerTreeTextFormat> =
+  | ContainerNode<T>
+  | ValueNode;
+
+type ContainerNode<T extends ContainerTreeTextFormat = ContainerTreeTextFormat> =
+  | { type: "Map"; cid: ContainerID; value: Record<string, ContainerTreeNode<T>> }
+  | { type: "List"; cid: ContainerID; value: ContainerTreeNode<T>[] }
+  | { type: "MovableList"; cid: ContainerID; value: ContainerTreeNode<T>[] }
+  | { type: "Text"; cid: ContainerID; value: T extends "delta" ? Delta<string>[] : string }
+  | { type: "Tree"; cid: ContainerID; value: TreeNodeSnapshot<T>[] }
+  | { type: "Counter"; cid: ContainerID; value: number };
+
+interface TreeNodeSnapshot<T extends ContainerTreeTextFormat = ContainerTreeTextFormat> {
+  id: TreeID;
+  parent: TreeID | null;
+  index: number;
+  fractional_index: string;
+  meta: Extract<ContainerNode<T>, { type: "Map" }>;
+  children: TreeNodeSnapshot<T>[];
+}
+
+interface ContainerTreeSlice<T extends ContainerTreeTextFormat = ContainerTreeTextFormat> {
+  cid: ContainerID;
+  start: number;
+  totalLength: number;
+  items: ContainerTreeNode<T>[];
+}
+
+type ContainerTreeText<O> = O extends { text: infer T extends ContainerTreeTextFormat }
+  ? T
+  : O extends { text?: infer T }
+    ? Extract<T, ContainerTreeTextFormat> | "plain"
+    : "plain";
+
+type DocumentContainerTree<O> = O extends { roots: readonly (infer R extends string)[] }
+  ? Partial<Record<R, ContainerNode<ContainerTreeText<O>>>>
+  : Record<string, ContainerNode<ContainerTreeText<O>>>;
+```
+
+### Import Batch, Diff & JSON Binary Types
+
+```typescript no_run
+interface ApplyDiffOptions {
+  fullState?: boolean;
+}
+
+type ImportBlobOutcome =
+  | { type: "imported"; status: ImportStatus }
+  | { type: "failed"; error: string }
+  | { type: "rolledBack" };
+
+type ImportBatchDetail = {
+  blobs: ImportBlobOutcome[];
+  status: ImportStatus;
+  rollbackError: string | null;
+};
+
+type JsonBinary = `🦜:binary:${string}`;
+```
+
+### Memory Budget & Statistics Types
+
+```typescript no_run
+type MemoryLimitKind =
+  | "ImportBlob"
+  | "PendingPool"
+  | "DocBudget"
+  | "GlobalBudget";
+
+type MemoryBudget = {
+  maxDocBytes?: number;
+  highWatermarkBytes?: number;
+  targetWatermarkBytes?: number;
+  maxImportBlobBytes?: number;
+  maxPendingBytes?: number;
+  maxKvBlockCacheBytes?: number;
+  maxDecodedValueCacheBytes?: number;
+  maxUndoBytes?: number;
+};
+
+type GlobalMemoryBudget = {
+  maxHeapBytes?: number;
+  maxWasmLinearBytes?: number;
+  highWatermarkBytes?: number;
+  targetWatermarkBytes?: number;
+  maxImportBlobBytes?: number;
+  maxKvBlockCacheBytes?: number;
+};
+
+type DocMemoryStats = {
+  totalBytes: number;
+  stateBytes: number;
+  valueCacheBytes: number;
+  kvBytes: number;
+  blockCacheBytes: number;
+  changeCacheBytes: number;
+  dagBytes: number;
+  arenaBytes: number;
+  pendingBytes: number;
+  historyCacheBytes: number;
+  diffCalcBytes: number;
+  undoBytes: number;
+  uncommittedTxnBytes: number;
+  spilledDiskBytes: number;
+};
+
+type GlobalMemoryStats = {
+  liveDocCount: number;
+  docsEstimatedBytes: number;
+  globalBlockCacheBytes: number;
+  allocatedHeapBytes: number;
+  peakAllocatedHeapBytes: number;
+  wasmLinearMemoryBytes: number;
+  spilledDiskBytes: number;
+  wasmLinearMemoryExceeded: boolean;
+};
+```
+
 ---
 
 ## Utility Functions
@@ -6221,6 +6974,92 @@ declare const blob: Uint8Array;
 const metadata = decodeImportBlobMeta(blob, true);
 console.log("Blob metadata:", metadata);
 ```
+
+</Indent>
+
+### Container ID Validation
+
+<Method id="isValidContainerId">
+```typescript no_run
+isValidContainerId(value: string): boolean
+```
+</Method>
+<Indent>
+Returns whether `value` is a syntactically valid Loro `ContainerID`.
+
+**Example:**
+
+```ts twoslash
+import { LoroDoc, isValidContainerId } from "loro-crdt";
+
+const doc = new LoroDoc();
+const text = doc.getText("text");
+console.log(isValidContainerId(text.id)); // true
+console.log(isValidContainerId("not-a-cid")); // false
+```
+
+</Indent>
+
+### Global Memory Management
+
+WASM-instance-wide memory budget and cross-document reclamation utilities (v1.19.0+).
+
+<Method id="setGlobalMemoryBudget">
+```typescript no_run
+setGlobalMemoryBudget(budget: GlobalMemoryBudget): void
+```
+</Method>
+<Indent>
+Configures the WASM-instance-wide global memory budget across all live `LoroDoc` instances (`maxHeapBytes`, `maxWasmLinearBytes`, `highWatermarkBytes`, `targetWatermarkBytes`, `maxImportBlobBytes`, `maxKvBlockCacheBytes`).
+
+</Indent>
+
+<Method id="getGlobalMemoryBudget">
+```typescript no_run
+getGlobalMemoryBudget(): GlobalMemoryBudget
+```
+</Method>
+<Indent>
+Returns a snapshot of the active `GlobalMemoryBudget` configuration.
+
+</Indent>
+
+<Method id="globalMemoryStats">
+```typescript no_run
+globalMemoryStats(): GlobalMemoryStats
+```
+</Method>
+<Indent>
+Returns global memory statistics across all live `LoroDoc`s, live WASM heap allocations, and committed WebAssembly linear memory (`liveDocCount`, `docsEstimatedBytes`, `globalBlockCacheBytes`, `allocatedHeapBytes`, `peakAllocatedHeapBytes`, `wasmLinearMemoryBytes`, `spilledDiskBytes`, `wasmLinearMemoryExceeded`).
+
+**Example:**
+
+```ts twoslash
+import { globalMemoryStats } from "loro-crdt";
+
+const stats = globalMemoryStats();
+console.log(stats.liveDocCount, stats.allocatedHeapBytes);
+```
+
+</Indent>
+
+<Method id="reclaimGlobalMemory">
+```typescript no_run
+reclaimGlobalMemory(target_bytes?: number | null): number
+```
+</Method>
+<Indent>
+Triggers cross-document cache eviction and cold-state demotion across idle `LoroDoc` instances, optionally down to `target_bytes`, returning the estimated reclaimed bytes.
+
+</Indent>
+
+<Method id="tryReclaimGlobalToBudget">
+```typescript no_run
+tryReclaimGlobalToBudget(): GlobalMemoryStats
+```
+</Method>
+<Indent>
+Aggressively reclaims global memory across all idle documents and throws `MemoryLimitExceededError` (`kind: "GlobalBudget"`) if usage still exceeds the configured global hard ceiling.
 
 </Indent>
 
@@ -6541,7 +7380,7 @@ destroy(): void
 ```
 </Method>
 <Indent>
-Clean up and destroy the ephemeral store.
+Clean up and destroy the ephemeral store, freeing the underlying WASM handle (since v1.21.2, `free()` and `[Symbol.dispose]()` are also supported as aliases so you can use `using store = new EphemeralStore()`).
 
 **Example:**
 

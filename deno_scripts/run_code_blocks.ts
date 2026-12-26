@@ -2,7 +2,7 @@ import { walk } from "jsr:@std/fs";
 import { CodeBlock, extractCodeBlocks } from "./extract_code_blocks.ts";
 import { resolve } from "https://deno.land/std@0.139.0/path/mod.ts";
 
-const LORO_VERSION = "1.13.3";
+const LORO_VERSION = "1.21.3";
 const PACKAGE_VERSIONS: Record<string, string> = {
   "loro-crdt": LORO_VERSION,
   "loro-mirror": "1.0.0",

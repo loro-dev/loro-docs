@@ -38,6 +38,7 @@ const doc = new LoroDoc();
 // ---cut---
 const undoManager = new UndoManager(doc, {
     maxUndoSteps: 100, // default 100
+    maxUndoBytes: 10 * 1024 * 1024, // optional byte budget (v1.19.0+)
     mergeInterval: 1000, // default 1000ms
     excludeOriginPrefixes: ["sys:"], // default []
     onPush: (isUndo, range, event) => {
@@ -267,6 +268,33 @@ undoManager.groupEnd();
 
 undoManager.undo(); // Reverts both commits in one step
 ```
+
+### Pausing Recording Across Checkouts (`pause` / `resume`)
+
+Since `v1.15.0`, you can call `undoManager.pause()` before temporarily checking out an older version (e.g., for a read-only history preview) and `undoManager.resume()` afterward. While paused, local edits are not recorded and checkout events do not clear the undo/redo stacks, while remote imports continue to transform the stacks.
+
+```ts twoslash
+import { LoroDoc, UndoManager } from "loro-crdt";
+import { expect } from "expect";
+// ---cut---
+const doc = new LoroDoc();
+const undoManager = new UndoManager(doc, {});
+doc.getText("text").insert(0, "hello");
+doc.commit();
+
+undoManager.pause();
+expect(undoManager.isPaused()).toBe(true);
+doc.checkout([]);
+doc.checkoutToLatest();
+undoManager.resume();
+
+expect(undoManager.canUndo()).toBe(true);
+```
+
+### Skipping No-Op Steps & Byte Budgets
+
+- **Automatic no-op skipping (v1.20.0+):** `undo()` and `redo()` skip steps that Loro can determine in advance would have no effect (for example, when collaborators already deleted all text a step inserted or overwrote every map key it set) and perform the first step that makes a change. `onPop` is not invoked for skipped steps. Steps Loro cannot check in advance (such as text style marks, mixed insert+delete text steps, child container deletions, or steps while detached) are still attempted one per call and may return `false` while firing `onPop`. Note that `canUndo()` and `canRedo()` only report whether the stack is non-empty.
+- **Byte budgets (v1.19.0+):** Use `maxUndoBytes` in `UndoConfig`, `undoManager.setMaxUndoBytes(bytes)`, and `undoManager.usedBytes()` to bound and inspect undo/redo memory usage.
 
 ### Example: Text Editing with Undo/Redo
 
