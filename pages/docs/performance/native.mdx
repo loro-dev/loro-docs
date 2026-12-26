@@ -1,7 +1,7 @@
 # Native Benchmarks
 
 [This native benchmark](https://github.com/zxch3n/crdt-bench-native) is based on
-the Rust implementation of each crate.
+the Rust implementation of each crate (run with `Cargo.toml` dependencies upgraded to the versions listed in the table below).
 
 ### Benchmark Environment
 
@@ -14,7 +14,8 @@ the Rust implementation of each crate.
 ### Benchmark Setup
 
 - Tasks prefixed with `automerge` replay the [Automerge paper editing trace](https://github.com/automerge/automerge-perf/tree/master/edit-by-index) (259,778 single-character edits, 104,852 final characters).
-- `concurrent list inserts` and `list_random_insert_1k` benchmark concurrent and random-position list insertions.
+- `concurrent list inserts` creates 100 documents that each insert `"123"` at index 0 (`text_insert`) and merges them together.
+- `list_random_insert_1k` performs 1,000 random-position insertions while syncing two documents after each insert.
 - `parallel applying automerge edits` simulates two peers concurrently applying and merging chunks of the Automerge paper trace.
 - Compression is disabled for `automerge` (`save_nocompress`), while `loro` uses its default snapshot format.
 - `diamond-types` doesn't support the list type natively (simulated via text).
@@ -23,7 +24,7 @@ the Rust implementation of each crate.
 | :-------------------------------- | -----------------------------: | ------------------------: | --------------------------------: | -----------------------: |
 | automerge - apply                 |              1866.01 ± 5.54 ms |           33.12 ± 0.09 ms |                **9.23 ± 0.03 ms** |       2184.57 ± 12.84 ms |
 | automerge - decode time           |               184.88 ± 0.52 ms |      **0.144 ± 0.001 ms** |                    1.41 ± 0.01 ms |           2.24 ± 0.03 ms |
-| automerge - encode time           |               0.138 ± 0.001 ms |      **0.042 ± 0.000 ms** |                  0.634 ± 0.003 ms |         0.355 ± 0.002 ms |
+| automerge - encode time           |               0.138 ± 0.001 ms |     **0.0423 ± 0.0002 ms** |                  0.634 ± 0.003 ms |         0.355 ± 0.002 ms |
 | concurrent list inserts           |               110.53 ± 0.85 ms |           36.86 ± 0.11 ms |                   31.68 ± 0.06 ms |       **6.87 ± 0.06 ms** |
 | list_random_insert_1k             |               288.91 ± 6.19 ms |            3.56 ± 0.04 ms |                **2.14 ± 0.01 ms** |           2.79 ± 0.03 ms |
 | parallel applying automerge edits |                              - |          755.13 ± 4.55 ms |              **282.54 ± 2.40 ms** |                        - |

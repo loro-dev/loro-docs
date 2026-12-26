@@ -293,7 +293,7 @@ expect(undoManager.canUndo()).toBe(true);
 
 ### Skipping No-Op Steps & Byte Budgets
 
-- **Automatic no-op skipping (v1.20.0+):** `undo()` and `redo()` skip steps that would have no effect (for example, when collaborators already deleted all text a step inserted or overwrote every map key it set) and perform the first step that makes a change. `onPop` is invoked only for the performed step.
+- **Automatic no-op skipping (v1.20.0+):** `undo()` and `redo()` skip steps that Loro can determine in advance would have no effect (for example, when collaborators already deleted all text a step inserted or overwrote every map key it set) and perform the first step that makes a change. `onPop` is not invoked for skipped steps. Steps Loro cannot check in advance (such as text style marks, mixed insert+delete text steps, child container deletions, or steps while detached) are still attempted one per call and may return `false` while firing `onPop`. Note that `canUndo()` and `canRedo()` only report whether the stack is non-empty.
 - **Byte budgets (v1.19.0+):** Use `maxUndoBytes` in `UndoConfig`, `undoManager.setMaxUndoBytes(bytes)`, and `undoManager.usedBytes()` to bound and inspect undo/redo memory usage.
 
 ### Example: Text Editing with Undo/Redo

@@ -7,13 +7,13 @@ description: "CRDT benchmarks, comparing the performance of Loro and popular CRD
 
 > The primary role of these benchmarks should be to serve as indicators of the absence of performance pitfalls rather than as measures of which project is superior. This is because different projects consistently make different trade-offs. It is inaccurate to claim that Project A is superior to Project B simply because A performs better in certain benchmarks, while Project B may excel in other areas by a significant margin.
 
-The benchmark can be reproduced using the [crdt-benchmarks](https://github.com/zxch3n/crdt-benchmarks) repo.
+The benchmark is based on the [crdt-benchmarks](https://github.com/zxch3n/crdt-benchmarks) repo (with dependencies upgraded to the versions listed in the table below, and `ywasm`'s factory adapted to `0.28.2`'s `on('updateV2', ...)` and `beginTransaction()` APIs).
 
 ### Benchmark Environment
 
 - **Hardware**: Apple M5 Pro (18-core CPU, arm64), 64 GB RAM
 - **OS**: macOS 27.0.1
-- **Runtime**: Node.js (executed with `--expose-gc`, sequential runs per library to avoid CPU contention)
+- **Runtime**: Node.js (v24.22.1 / v20.20.2, executed with `--expose-gc`, sequential runs per library to avoid CPU contention)
 - **Date**: 2026-12-26
 - **Units & highlighting**: All timings are in milliseconds (`ms`) and sizes are in `bytes`; lower is better, with the best result in each row highlighted in **bold**.
 
@@ -33,27 +33,28 @@ The benchmark can be reproduced using the [crdt-benchmarks](https://github.com/z
 Simulate two clients. One client modifies a text object and sends update
 messages to the other client. We measure the time to perform the task (`time`),
 the amount of data exchanged (`avgUpdateSize`), the size of the encoded document
-after the task is performed (`docSize`), and the time to parse the encoded document
-(`parseTime`).
+after the task is performed (`docSize`), and the time to parse, load, and verify
+the encoded document (`parseTime`, which includes GC and equality checks in the
+benchmark harness).
 
 #### B2: Two users producing conflicts
 
 Simulate two clients. Both start with a synced text object containing 100
-characters. Both clients modify the text object in a single transaction and then
-send their changes to the other client. We measure the time to sync concurrent
-changes into a single client (`time`), the size of the update messages
-(`updateSize`), the size of the encoded document after the task is performed
-(`docSize`), and the time to parse the encoded document (`parseTime`).
+characters. Each client modifies the text object in a transaction and syncs
+updates to the other client. We measure the total run time (`time`), the size of
+the update messages (`updateSize`), the size of the encoded document after the
+task is performed (`docSize`), and the parse/load/verify time (`parseTime`).
+Note: in the upstream `crdt-benchmarks` harness (`b2.js`), client 1's updates
+are delivered to client 2 before client 2 runs its transaction, so this measures
+sequential sync rather than offline-branch divergence.
 
 #### B3: Many conflicts
 
-Simulate `√N` concurrent actions. We measure the time to perform the task and
-sync all clients (`time`), the size of the update messages (`updateSize`), the
-size of the encoded document after the task is performed (`docSize`), and the
-time to parse the encoded document (`parseTime`). The square root of `N` was
-chosen because `√N` concurrent actions may result in up to `√N^2 - 1` conflicts
-(apply action 1: 0 conflict; apply action 2: 1 conflict, apply action 3: 2
-conflicts, ...).
+Simulate `20 × floor(√N)` (1,540 for `N = 6000`) concurrent clients writing
+independently, then merging all updates into a single receiver. We measure the
+time for the receiver to apply all updates and verify the result (`time`), the
+total size of the update messages (`updateSize`), the size of the encoded
+document (`docSize`), and the parse/load/verify time (`parseTime`).
 
 #### B4: Real-world editing dataset
 
@@ -68,11 +69,10 @@ Source: https://github.com/automerge/automerge-perf/tree/master/edit-by-index
 - 259,778 operations totally
 - 104,852 characters in the final document
 
-We simulate one client replaying all changes and storing each update. We measure
-the time to replay the changes and the size of all update messages
-(`updateSize`), the size of the encoded document after the task is performed
-(`docSize`), the time to encode the document (`encodeTime`), and the time to
-parse the encoded document (`parseTime`).
+We simulate one client replaying all changes (discarding emitted updates via a
+no-op handler). We measure the time to replay the changes (`time`), the time to
+encode the document (`encodeTime`), the size of the encoded document (`docSize`),
+and the time to parse, load, and verify the encoded document (`parseTime`).
 
 ##### [B4 x 100] Real-world editing dataset 100 times
 
@@ -85,15 +85,14 @@ and Fire" is only 1.6 million characters long (including whitespace).
 - 25,977,800 operations totally
 - 10,485,200 characters in the final document
 
-#### C1: High-concurrency 100K operations
+#### C1: High-volume editing & Map sync benchmarks
 
-Stress-test concurrent editing at scale (100,000 operations) and measure
-merging time (`time`), update payload (`updateSize`), document encoding/decoding
-(`encodeTime`, `docSize`, `parseTime`), and version representation size
-(`versionSize`):
+High-volume stress tests from `js-lib/c1.js` measuring apply/merge time (`time`),
+update payload (`updateSize`), document encoding/decoding (`encodeTime`,
+`docSize`, `parseTime`), and version representation size (`versionSize`):
 
-- **C1.1**: Two clients concurrently perform 100,000 random text insertions and deletions, then sync.
-- **C1.2**: Concurrent clients perform 100,000 map key updates, then sync.
+- **C1.1**: Two clients each perform 100,000 rounds of 2 text operations (400,000 edits total), syncing after each client's transaction (same harness sync order as B2).
+- **C1.2**: 30,000 clients each write to the same map key; `time` measures a single receiver applying all 30,000 updates.
 
 </details>
 

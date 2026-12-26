@@ -41,7 +41,11 @@ Import batch also results in more concise events. Each individual import generat
 
 ### Per-Blob Error Reporting with `importBatchDetailed`
 
-Since `v1.18.0`, if you need to know the outcome of each individual update in a batch (for example when ingesting untrusted or partially corrupted blobs), use `doc.importBatchDetailed(updates)`. Instead of throwing on an individual blob failure, it returns `{ blobs, status, rollbackError }`, where each entry in `blobs` is `{ type: "imported", status }`, `{ type: "failed", error }`, or `{ type: "rolledBack" }` (if the final checkout failed and rolled back the batch).
+Note that `doc.importBatch(updates)` is not all-or-nothing when an individual update fails on its own (for example with `UsedOpID` or a checksum mismatch): it throws, but other valid updates in the batch may still have been applied. Only a failure during the final checkout rolls back the entire batch.
+
+Since `v1.18.0`, if you need to know the outcome of each individual update in a batch (for example when ingesting untrusted or partially corrupted blobs), use `doc.importBatchDetailed(updates)`. Instead of throwing on an individual blob failure, it returns `{ blobs, status, rollbackError }`, where each entry in `blobs` is `{ type: "imported", status }`, `{ type: "failed", error }`, or `{ type: "rolledBack" }` (if the final checkout failed and rolled back the batch). Each `blobs[i].status.pending` reflects that update's pending state when it was processed (later updates in the batch may unblock it), so check the top-level `status` for the final document state.
+
+Since `v1.19.0`, multi-blob batch imports emit events with `by: "import"` and `origin: "checkout"` while preserving `UndoManager` undo/redo history.
 
 ```ts twoslash
 import { LoroDoc } from "loro-crdt";

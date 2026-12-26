@@ -19,7 +19,7 @@ The dataset consists of:
 ### Benchmark Environment
 
 - **Hardware & OS**: Apple M5 Pro (arm64, 64 GB RAM), macOS 27.0.1
-- **Toolchain**: `rustc 1.100.1` (`--release`), reproducible via [crdt-bench-native](https://github.com/zxch3n/crdt-bench-native)
+- **Toolchain**: `rustc 1.100.1` (`--release`), based on [crdt-bench-native](https://github.com/zxch3n/crdt-bench-native) with crates upgraded to the versions below and `ExportMode::Snapshot` / `ExportMode::all_updates()` / `ExportMode::shallow_snapshot()` measured with optional Deflate compression
 - **Date**: 2026-12-26
 - **Crate versions**: `loro v1.21.3`, `diamond-types v1.0.0`, `yrs v0.28.2`, `automerge v0.13.0`
 - **Units & highlighting**: Sizes are in bytes; smallest size in each row is highlighted in **bold**.

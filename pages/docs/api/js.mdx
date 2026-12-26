@@ -181,7 +181,7 @@ Creates a new `LoroDoc` from a snapshot using paged block reading (v1.21.0+). Si
 **Parameters:**
 
 - `snapshot` - Binary snapshot data
-- `transfer` - When `true`, transfers ownership of a dedicated `ArrayBuffer` to avoid copying. Leave `false`/omitted to retain ownership of `snapshot`.
+- `transfer` - When `true`, transfers ownership of a full, transferable `ArrayBuffer` to avoid copying; note that the source buffer (and all views on it) is detached even if snapshot decoding fails. Leave `false`/omitted to retain ownership of `snapshot`.
 
 **Returns:** A new `LoroDoc` instance
 
@@ -726,6 +726,8 @@ importBatch(data: Uint8Array[]): ImportStatus
 <Indent>
 Efficiently imports multiple updates in a single batch operation. See [Batch Import](/docs/advanced/import_batch) for performance considerations and usage.
 
+**⚠️ Partial-failure semantics:** `importBatch` is not all-or-nothing for per-blob errors (such as `UsedOpID` or a bad checksum): if one update fails on its own, `importBatch` throws, but other valid updates in the batch may already have been applied. Only a failure of the final checkout rolls back the entire batch. Use [`importBatchDetailed`](#LoroDoc.importBatchDetailed) when you need per-blob outcomes. Since v1.19.0, multi-blob batch imports emit events with `by: "import"` and `origin: "checkout"` while preserving `UndoManager` history.
+
 **Parameters:**
 
 - `data` - Array of binary updates
@@ -754,7 +756,7 @@ importBatchDetailed(data: Uint8Array[]): ImportBatchDetail
 <Indent>
 Imports multiple updates in a single batch and returns per-blob outcomes instead of throwing on individual update failures (v1.18.0+).
 
-Unlike `importBatch`, an update that fails on its own (for example with `UsedOpID` or a checksum mismatch) is reported as `{ type: "failed", error }` while other valid updates in the batch still import. If the final checkout fails, the entire batch is rolled back, `rollbackError` is populated, and imported blobs are marked `{ type: "rolledBack" }`.
+Unlike `importBatch`, an update that fails on its own (for example with `UsedOpID` or a checksum mismatch) is reported as `{ type: "failed", error }` while other valid updates in the batch still import. Note that `blobs[i].status.pending` reflects that update's pending state at the moment it was processed (later updates in the same batch may unblock it); inspect the top-level `status` for the final batch state. If the final checkout fails, the entire batch is rolled back, `rollbackError` is populated, and imported blobs are marked `{ type: "rolledBack" }`.
 
 **Parameters:**
 
@@ -794,7 +796,9 @@ Exports updates in JSON format for debugging or alternative storage. See [Export
 - `start` - Starting version (optional)
 - `end` - Ending version (optional)
 
-**Returns:** JSON representation of updates. Since v1.19.0, `Uint8Array` / binary values are encoded as `"🦜:binary:<base64>"` (`JsonBinary`) so binary values round-trip cleanly through `importJsonUpdates`.
+**Returns:** JSON representation of updates.
+
+**⚠️ Binary value compatibility (v1.19.0+):** `Uint8Array` / binary values are encoded as `"🦜:binary:<base64>"` (`JsonBinary`) so binary values round-trip cleanly through `importJsonUpdates`. `loro-crdt` `<= 1.18` rejects JSON updates containing `"🦜:binary:..."` values with an `Invalid container id` error; upgrade all peers exchanging JSON updates before relying on binary values (or use binary `export`/`import`, which is unchanged). `"🦜:binary:"` is a reserved prefix—avoid storing plain application strings starting with it if they go through JSON updates.
 
 **Example:**
 
@@ -810,7 +814,7 @@ console.log(JSON.stringify(jsonUpdates, null, 2));
 
 <Method id="LoroDoc.importJsonUpdates">
 ```typescript no_run
-importJsonUpdates(json: string | JsonSchema): void
+importJsonUpdates(json: string | JsonSchema): ImportStatus
 ```
 </Method>
 <Indent>
@@ -1153,6 +1157,8 @@ tryCommit(options?: { origin?: string, message?: string, timestamp?: number } | 
 <Indent>
 Commits pending changes while enforcing configured per-document and global memory budgets (v1.19.0+). Throws a `MemoryLimitExceededError` if committing would exceed a hard memory limit even after reclamation.
 
+**⚠️ Rollback on failure:** If `tryCommit()` throws `MemoryLimitExceededError`, all uncommitted operations in the current transaction are rolled back and discarded—raising the budget and retrying `tryCommit()` later will not restore them. Callers should retain the original edit intent if they need to retry.
+
 **Parameters:**
 
 - `options` - Optional commit configuration (`origin`, `message`, `timestamp`)
@@ -1269,7 +1275,7 @@ toContainerTreeJson(options?: DocumentContainerTreeOptions): string
 ```
 </Method>
 <Indent>
-Reads visible roots as a single JSON string built in Rust whose `JSON.parse()` output matches `toContainerTree(options)` (v1.16.0+). Faster for large JSON-compatible documents; throws on binary values or non-finite numbers.
+Reads visible roots as a single JSON string built in Rust whose `JSON.parse()` output matches `toContainerTree(options)` (v1.17.0+). Faster for large JSON-compatible documents; throws on binary values or non-finite numbers.
 
 **Parameters:**
 
@@ -1476,8 +1482,9 @@ doc.travelChangeAncestors(head, (change) => {
 </Indent>
 
 <Method id="LoroDoc.findIdSpansBetween">
-  ```typescript no_run findIdSpansBetween(from: Frontiers, to: Frontiers):
-  VersionVectorDiff ```
+```typescript no_run
+findIdSpansBetween(from: Frontiers, to: Frontiers): VersionVectorDiff
+```
 </Method>
 <Indent>Find the op id spans that lie between two versions.</Indent>
 
@@ -1498,20 +1505,18 @@ a.commit();
 const snapshot = a.export({ mode: "snapshot" });
 let printed: any;
 b.subscribe((e) => {
-const spans = b.findIdSpansBetween(e.from, e.to);
-const changes = b.exportJsonInIdSpan(spans.forward[0]);
-printed = changes;
+  const spans = b.findIdSpansBetween(e.from, e.to);
+  const changes = b.exportJsonInIdSpan(spans.forward[0]);
+  printed = changes;
 });
 b.import(snapshot);
-
-````
+```
 </Indent>
 
 <Method id="LoroDoc.getChangedContainersIn">
 ```typescript no_run
 getChangedContainersIn(id: OpId, len: number): ContainerID[]
-````
-
+```
 </Method>
 <Indent>
 Get container IDs modified in the given ID range.
@@ -2122,7 +2127,7 @@ deleteRootContainer(cid: ContainerID): void
 ```
 </Method>
 <Indent>
-Deletes a root container.
+Deletes a root container. Since v1.21.0, this also works on unreachable root containers and recursively deletes the visible content of nested containers (ordinary CRDT delete ops; hiding the root itself stays local to the document, and original history is preserved).
 
 **Parameters:**
 
@@ -2393,7 +2398,7 @@ doc.commit();
 
 ### Memory Management & Caching
 
-Per-document memory budgets, usage statistics, and cache reclamation APIs (v1.19.0+, caching controls v1.21.0+). For process/WASM-instance-wide budgets, see [Global Memory Management](#global-memory-management).
+Per-document memory budgets, usage statistics, and cache reclamation APIs (memory budgets/reclamation v1.19.0+, decoded value cache limit v1.17.0+, JSON template caching v1.21.0+). For process/WASM-instance-wide budgets, see [Global Memory Management](#global-memory-management).
 
 <Method id="LoroDoc.setMemoryBudget">
 ```typescript no_run
@@ -2515,7 +2520,7 @@ setDecodedValueCacheLimit(limit: number): void
 ```
 </Method>
 <Indent>
-Sets the maximum number of decoded container values kept in the bounded FIFO cache.
+Sets the maximum number of decoded container values kept in the bounded FIFO cache (v1.17.0+; default: `2048`, set to `0` to disable).
 
 </Indent>
 
@@ -2525,7 +2530,7 @@ getDecodedValueCacheLimit(): number
 ```
 </Method>
 <Indent>
-Returns the current decoded value cache entry limit.
+Returns the current decoded value cache entry limit (v1.17.0+).
 
 </Indent>
 
@@ -2694,7 +2699,7 @@ mark(range: { start: number, end: number }, key: string, value: Value): void
 </Method>
 
 <Indent>
-Applies formatting to a text range. Marks can be configured to expand/stop at edges via configTextStyle(); see [Text](/docs/tutorial/text) for mark behavior.
+Applies formatting to a text range. Marks can be configured to expand/stop at edges via configTextStyle(); see [Text](/docs/tutorial/text) for mark behavior. Since v1.21.0, if `start` or `end` lands inside a multi-unit Unicode code point (e.g. an emoji), boundaries snap outward to the enclosing code point (`start` rounds down, `end` rounds up).
 
 **Parameters:**
 
@@ -2721,7 +2726,7 @@ unmark(range: { start: number, end: number }, key: string): void
 ```
 </Method>
 <Indent>
-Removes formatting from a text range. For how conflicting edits on marks resolve, see [Text](/docs/tutorial/text).
+Removes formatting from a text range. For how conflicting edits on marks resolve, see [Text](/docs/tutorial/text). Since v1.21.0, positions inside a multi-unit Unicode code point snap outward to the enclosing code point boundaries.
 
 **Parameters:**
 
@@ -3950,7 +3955,7 @@ toContainerTreeSlice<A extends [options?: ContainerTreeOptions]>(start: number, 
 ```
 </Method>
 <Indent>
-Reads a clamped `[start, end)` slice of this list as a `ContainerTreeSlice` (`{ cid, start, totalLength, items }`) (v1.16.0+).
+Reads a `[start, end)` slice of this list as a `ContainerTreeSlice` (`{ cid, start, totalLength, items }`) (v1.16.0+). `start` and `end` must be non-negative integers (negative values throw, unlike `getRangeValue` which clamps negatives to `0`); values past `totalLength` are clamped.
 
 </Indent>
 
@@ -5669,7 +5674,7 @@ toContainerTreeSlice<A extends [options?: ContainerTreeOptions]>(start: number, 
 ```
 </Method>
 <Indent>
-Reads a clamped `[start, end)` slice as a `ContainerTreeSlice` (`{ cid, start, totalLength, items }`) (v1.16.0+).
+Reads a `[start, end)` slice as a `ContainerTreeSlice` (`{ cid, start, totalLength, items }`) (v1.16.0+). `start` and `end` must be non-negative integers (negative values throw); values past `totalLength` are clamped.
 
 </Indent>
 
@@ -6147,7 +6152,7 @@ undo(): boolean
 ```
 </Method>
 <Indent>
-Undo the last operation. Since v1.20.0, automatically skips steps that would change nothing (e.g. edits completely overwritten or deleted by collaborators) and performs the first step with an effect.
+Undo the last operation. Since v1.20.0, automatically skips steps that Loro can determine in advance would change nothing (e.g. plain text/map/tree/movable-list edits completely overwritten or deleted by collaborators) and performs the first step with an effect. Steps Loro cannot check in advance (such as text style marks, mixed insert+delete text steps, child container deletions, or steps while detached) are still executed one per call and may return `false` while firing `onPop`. Note that `canUndo()` only reports whether the stack is non-empty.
 
 **Returns:** True if undo was successful
 
@@ -6174,7 +6179,7 @@ redo(): boolean
 ```
 </Method>
 <Indent>
-Redo the last undone operation. Since v1.20.0, automatically skips steps that would change nothing and performs the first step with an effect.
+Redo the last undone operation. Since v1.20.0, automatically skips steps that Loro can determine in advance would change nothing and performs the first step with an effect (with the same caveats as `undo()`, and `canRedo()` only reports whether the stack is non-empty).
 
 **Returns:** True if redo was successful
 
@@ -6749,6 +6754,16 @@ interface ContainerTreeSlice<T extends ContainerTreeTextFormat = ContainerTreeTe
   totalLength: number;
   items: ContainerTreeNode<T>[];
 }
+
+type ContainerTreeText<O> = O extends { text: infer T extends ContainerTreeTextFormat }
+  ? T
+  : O extends { text?: infer T }
+    ? Extract<T, ContainerTreeTextFormat> | "plain"
+    : "plain";
+
+type DocumentContainerTree<O> = O extends { roots: readonly (infer R extends string)[] }
+  ? Partial<Record<R, ContainerNode<ContainerTreeText<O>>>>
+  : Record<string, ContainerNode<ContainerTreeText<O>>>;
 ```
 
 ### Import Batch, Diff & JSON Binary Types
