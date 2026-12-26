@@ -37,7 +37,7 @@ after the task is performed (`docSize`), and the time to parse, load, and verify
 the encoded document (`parseTime`, which includes GC and equality checks in the
 benchmark harness).
 
-#### B2: Two users producing conflicts
+#### B2: Two users syncing edits
 
 Simulate two clients. Both start with a synced text object containing 100
 characters. Each client modifies the text object in a transaction and syncs
@@ -156,26 +156,26 @@ update payload (`updateSize`), document encoding/decoding (`encodeTime`,
 | [B1.11] Insert N numbers at random positions (encodeTime)                |               3 ms |           **1 ms** |               2 ms |           **1 ms** |
 | [B1.11] Insert N numbers at random positions (docSize)                   |       59,132 bytes |       59,135 bytes |      100,630 bytes |   **47,592 bytes** |
 | [B1.11] Insert N numbers at random positions (parseTime)                 |              30 ms |              23 ms |          **18 ms** |              38 ms |
-| [B2.1] Concurrently insert string of length N at index 0 (time)          |           **0 ms** |           **0 ms** |           **0 ms** |              19 ms |
-| [B2.1] Concurrently insert string of length N at index 0 (updateSize)    |    **6,094 bytes** |        6,100 bytes |        6,188 bytes |        9,513 bytes |
-| [B2.1] Concurrently insert string of length N at index 0 (encodeTime)    |           **0 ms** |           **0 ms** |           **0 ms** |           **0 ms** |
-| [B2.1] Concurrently insert string of length N at index 0 (docSize)       |       12,152 bytes |       12,161 bytes |       24,747 bytes |    **7,575 bytes** |
-| [B2.1] Concurrently insert string of length N at index 0 (parseTime)     |              21 ms |          **18 ms** |          **18 ms** |          **18 ms** |
-| [B2.2] Concurrently insert N characters at random positions (time)       |              25 ms |              77 ms |          **15 ms** |             197 ms |
-| [B2.2] Concurrently insert N characters at random positions (updateSize) |       33,420 bytes |       35,278 bytes |   **23,779 bytes** |       27,475 bytes |
-| [B2.2] Concurrently insert N characters at random positions (encodeTime) |               1 ms |           **0 ms** |               2 ms |               1 ms |
-| [B2.2] Concurrently insert N characters at random positions (docSize)    |       66,808 bytes |       70,531 bytes |       79,937 bytes |   **50,111 bytes** |
-| [B2.2] Concurrently insert N characters at random positions (parseTime)  |              38 ms |              32 ms |          **16 ms** |              20 ms |
-| [B2.3] Concurrently insert N words at random positions (time)            |              34 ms |             147 ms |          **18 ms** |             341 ms |
-| [B2.3] Concurrently insert N words at random positions (updateSize)      |       89,143 bytes |       89,933 bytes |   **62,642 bytes** |      122,505 bytes |
-| [B2.3] Concurrently insert N words at random positions (encodeTime)      |               3 ms |           **1 ms** |               4 ms |               5 ms |
-| [B2.3] Concurrently insert N words at random positions (docSize)         |  **178,423 bytes** |      180,001 bytes |      268,897 bytes |      181,769 bytes |
-| [B2.3] Concurrently insert N words at random positions (parseTime)       |              37 ms |              41 ms |          **17 ms** |              43 ms |
-| [B2.4] Concurrently insert & delete (time)                               |              68 ms |             510 ms |          **42 ms** |             981 ms |
-| [B2.4] Concurrently insert & delete (updateSize)                         |      140,984 bytes |      141,622 bytes |  **123,725 bytes** |      298,911 bytes |
-| [B2.4] Concurrently insert & delete (encodeTime)                         |               3 ms |           **2 ms** |               5 ms |               9 ms |
-| [B2.4] Concurrently insert & delete (docSize)                            |  **282,112 bytes** |      283,383 bytes |      392,206 bytes |      289,426 bytes |
-| [B2.4] Concurrently insert & delete (parseTime)                          |              65 ms |              58 ms |          **18 ms** |              65 ms |
+| [B2.1] Sequentially sync string of length N at index 0 (time)            |           **0 ms** |           **0 ms** |           **0 ms** |              19 ms |
+| [B2.1] Sequentially sync string of length N at index 0 (updateSize)      |    **6,094 bytes** |        6,100 bytes |        6,188 bytes |        9,513 bytes |
+| [B2.1] Sequentially sync string of length N at index 0 (encodeTime)      |           **0 ms** |           **0 ms** |           **0 ms** |           **0 ms** |
+| [B2.1] Sequentially sync string of length N at index 0 (docSize)         |       12,152 bytes |       12,161 bytes |       24,747 bytes |    **7,575 bytes** |
+| [B2.1] Sequentially sync string of length N at index 0 (parseTime)       |              21 ms |          **18 ms** |          **18 ms** |          **18 ms** |
+| [B2.2] Sequentially sync N characters at random positions (time)         |              25 ms |              77 ms |          **15 ms** |             197 ms |
+| [B2.2] Sequentially sync N characters at random positions (updateSize)   |       33,420 bytes |       35,278 bytes |   **23,779 bytes** |       27,475 bytes |
+| [B2.2] Sequentially sync N characters at random positions (encodeTime)   |               1 ms |           **0 ms** |               2 ms |               1 ms |
+| [B2.2] Sequentially sync N characters at random positions (docSize)      |       66,808 bytes |       70,531 bytes |       79,937 bytes |   **50,111 bytes** |
+| [B2.2] Sequentially sync N characters at random positions (parseTime)    |              38 ms |              32 ms |          **16 ms** |              20 ms |
+| [B2.3] Sequentially sync N words at random positions (time)              |              34 ms |             147 ms |          **18 ms** |             341 ms |
+| [B2.3] Sequentially sync N words at random positions (updateSize)        |       89,143 bytes |       89,933 bytes |   **62,642 bytes** |      122,505 bytes |
+| [B2.3] Sequentially sync N words at random positions (encodeTime)        |               3 ms |           **1 ms** |               4 ms |               5 ms |
+| [B2.3] Sequentially sync N words at random positions (docSize)           |  **178,423 bytes** |      180,001 bytes |      268,897 bytes |      181,769 bytes |
+| [B2.3] Sequentially sync N words at random positions (parseTime)         |              37 ms |              41 ms |          **17 ms** |              43 ms |
+| [B2.4] Sequentially sync insert & delete (time)                          |              68 ms |             510 ms |          **42 ms** |             981 ms |
+| [B2.4] Sequentially sync insert & delete (updateSize)                    |      140,984 bytes |      141,622 bytes |  **123,725 bytes** |      298,911 bytes |
+| [B2.4] Sequentially sync insert & delete (encodeTime)                    |               3 ms |           **2 ms** |               5 ms |               9 ms |
+| [B2.4] Sequentially sync insert & delete (docSize)                       |  **282,112 bytes** |      283,383 bytes |      392,206 bytes |      289,426 bytes |
+| [B2.4] Sequentially sync insert & delete (parseTime)                     |              65 ms |              58 ms |          **18 ms** |              65 ms |
 | [B3.1] 20√N clients concurrently set number in Map (time)                |              30 ms |              35 ms |          **13 ms** |           1,943 ms |
 | [B3.1] 20√N clients concurrently set number in Map (updateSize)          |   **49,159 bytes** |       53,785 bytes |      132,376 bytes |      295,616 bytes |
 | [B3.1] 20√N clients concurrently set number in Map (encodeTime)          |           **1 ms** |           **1 ms** |               5 ms |           **1 ms** |
@@ -209,15 +209,15 @@ update payload (`updateSize`), document encoding/decoding (`encodeTime`,
 | [B4x100] Apply real-world editing dataset 100 times (encodeTime)         |             326 ms |            skipped |         **239 ms** |            skipped |
 | [B4x100] Apply real-world editing dataset 100 times (docSize)            |   22,694,543 bytes |            skipped | **20,987,619 bytes** |            skipped |
 | [B4x100] Apply real-world editing dataset 100 times (parseTime)          |             881 ms |            skipped |          **20 ms** |            skipped |
-| [C1.1] Concurrently insert & delete 100K (time)                          |          18,815 ms |            skipped |         **823 ms** |          29,392 ms |
-| [C1.1] Concurrently insert & delete 100K (updateSize)                    |    4,908,122 bytes |            skipped | **4,269,521 bytes** |   10,328,757 bytes |
-| [C1.1] Concurrently insert & delete 100K (encodeTime)                    |          **87 ms** |            skipped |              96 ms |             172 ms |
-| [C1.1] Concurrently insert & delete 100K (docSize)                       | **4,908,194 bytes** |            skipped |    6,743,622 bytes |    5,338,433 bytes |
-| [C1.1] Concurrently insert & delete 100K (parseTime)                     |           1,110 ms |            skipped |          **69 ms** |             923 ms |
-| [C1.1] Concurrently insert & delete 100K (versionSize)                   |      222,681 bytes |            skipped |       **28 bytes** |           64 bytes |
-| [C1.2] Concurrently set Map 100K (time)                                  |          18,393 ms |            skipped |         **395 ms** |       2,669,167 ms |
-| [C1.2] Concurrently set Map 100K (updateSize)                            |  **980,794 bytes** |            skipped |    2,601,744 bytes |    5,781,744 bytes |
-| [C1.2] Concurrently set Map 100K (encodeTime)                            |             113 ms |            skipped |             103 ms |          **39 ms** |
-| [C1.2] Concurrently set Map 100K (docSize)                               |  **738,926 bytes** |            skipped |    1,539,312 bytes |    1,740,210 bytes |
-| [C1.2] Concurrently set Map 100K (parseTime)                             |           3,294 ms |            skipped |         **135 ms** |           2,976 ms |
-| [C1.2] Concurrently set Map 100K (versionSize)                           |      416,220 bytes |            skipped |  **314,771 bytes** |    1,949,999 bytes |
+| [C1.1] Sequential text editing (400K edits) (time)                       |          18,815 ms |            skipped |         **823 ms** |          29,392 ms |
+| [C1.1] Sequential text editing (400K edits) (updateSize)                 |    4,908,122 bytes |            skipped | **4,269,521 bytes** |   10,328,757 bytes |
+| [C1.1] Sequential text editing (400K edits) (encodeTime)                 |          **87 ms** |            skipped |              96 ms |             172 ms |
+| [C1.1] Sequential text editing (400K edits) (docSize)                    | **4,908,194 bytes** |            skipped |    6,743,622 bytes |    5,338,433 bytes |
+| [C1.1] Sequential text editing (400K edits) (parseTime)                  |           1,110 ms |            skipped |          **69 ms** |             923 ms |
+| [C1.1] Sequential text editing (400K edits) (versionSize)                |      222,681 bytes |            skipped |       **28 bytes** |           64 bytes |
+| [C1.2] Concurrent Map writes (30K clients) (time)                        |          18,393 ms |            skipped |         **395 ms** |       2,669,167 ms |
+| [C1.2] Concurrent Map writes (30K clients) (updateSize)                  |  **980,794 bytes** |            skipped |    2,601,744 bytes |    5,781,744 bytes |
+| [C1.2] Concurrent Map writes (30K clients) (encodeTime)                  |             113 ms |            skipped |             103 ms |          **39 ms** |
+| [C1.2] Concurrent Map writes (30K clients) (docSize)                     |  **738,926 bytes** |            skipped |    1,539,312 bytes |    1,740,210 bytes |
+| [C1.2] Concurrent Map writes (30K clients) (parseTime)                   |           3,294 ms |            skipped |         **135 ms** |           2,976 ms |
+| [C1.2] Concurrent Map writes (30K clients) (versionSize)                 |      416,220 bytes |            skipped |  **314,771 bytes** |    1,949,999 bytes |
