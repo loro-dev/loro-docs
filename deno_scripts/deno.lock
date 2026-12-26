@@ -6,7 +6,8 @@
     "jsr:@std/path@^1.1.5": "1.1.5",
     "npm:expect@29.7.0": "29.7.0",
     "npm:expect@^30.0.5": "30.4.1",
-    "npm:loro-crdt@1.13.3": "1.13.3"
+    "npm:loro-crdt@1.13.3": "1.13.3",
+    "npm:loro-crdt@1.21.3": "1.21.3"
   },
   "jsr": {
     "@std/fs@1.0.24": {
@@ -322,6 +323,9 @@
     },
     "loro-crdt@1.13.3": {
       "integrity": "sha512-vh+hYxvsGL9MrsUaquPpawbrL97R4Qb84nc41xTh0zEEz7tJsdioH4mhbsLi0R659LFj3/xII2ML2ScZYJTw9Q=="
+    },
+    "loro-crdt@1.21.3": {
+      "integrity": "sha512-GppI89NYw5kRQMMHzm+1hNCipyFbAck3zqnX90mlc3GgbqVBxgDWPVthFXv6U7AwbksjKopakUWs+iyY4yEFcw=="
     },
     "micromatch@4.0.8": {
       "integrity": "sha512-PXwfBhYu0hBCPw8Dn0E+WDYb7af3dSLVWKi3HGv84IdF4TyFoC0ysxFd0Goxw7nSv4T/PzEJQxsYsEiFCKo2BA==",

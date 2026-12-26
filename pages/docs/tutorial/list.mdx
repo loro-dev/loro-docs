@@ -132,6 +132,25 @@ expect(docA.toJSON()).toStrictEqual({ list: [1, 0, 9] });
 expect(docB.toJSON()).toStrictEqual({ list: [1, 0, 9] });
 ```
 
+### Stable Element IDs on MovableList
+
+Since `v1.18.0`, `LoroMovableList` exposes stable element IDs (`ElemId = { peer, lamport }`) via `getElemIdAt(pos)`, `getIndexOfElemId(id)`, and `getElemIds()`. An element's ID is assigned on insertion and remains unchanged across `move()` and `set()` operations, checkouts, and shallow snapshots — even when multiple elements hold equal values.
+
+```ts twoslash
+import { LoroDoc } from "loro-crdt";
+import { expect } from "expect";
+// ---cut---
+const doc = new LoroDoc();
+const list = doc.getMovableList("items");
+list.push("same");
+list.push("same");
+
+const firstId = list.getElemIdAt(0)!;
+list.move(0, 1);
+expect(list.getIndexOfElemId(firstId)).toBe(1);
+expect(list.getElemIds().length).toBe(2);
+```
+
 ## Using Cursor on List
 
 The Cursor on a List changes with the list's modifications. If new elements are

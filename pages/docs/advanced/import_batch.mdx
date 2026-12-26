@@ -38,3 +38,24 @@ This diff calculation has fixed overhead costs that accumulate with each import.
 #### 2. Reduced Communication Overhead
 
 Import batch also results in more concise events. Each individual import generates a new event, but `doc.importBatch(...)` generates only a single event that contains all the changes.
+
+### Per-Blob Error Reporting with `importBatchDetailed`
+
+Since `v1.18.0`, if you need to know the outcome of each individual update in a batch (for example when ingesting untrusted or partially corrupted blobs), use `doc.importBatchDetailed(updates)`. Instead of throwing on an individual blob failure, it returns `{ blobs, status, rollbackError }`, where each entry in `blobs` is `{ type: "imported", status }`, `{ type: "failed", error }`, or `{ type: "rolledBack" }` (if the final checkout failed and rolled back the batch).
+
+```ts twoslash
+import { LoroDoc } from "loro-crdt";
+import { expect } from "expect";
+// ---cut---
+const src = new LoroDoc();
+src.getText("text").insert(0, "Hello");
+const validUpdate = src.export({ mode: "update" });
+const corruptedUpdate = new Uint8Array([0, 1, 2, 3]);
+
+const dst = new LoroDoc();
+const detail = dst.importBatchDetailed([validUpdate, corruptedUpdate]);
+expect(detail.blobs[0].type).toBe("imported");
+expect(detail.blobs[1].type).toBe("failed");
+expect(detail.rollbackError).toBeNull();
+expect(dst.toJSON()).toStrictEqual({ text: "Hello" });
+```
