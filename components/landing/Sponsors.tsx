@@ -24,6 +24,12 @@ const SPONSOR_TIERS: SponsorTier[] = [
         avatar: "/images/sponsors/gcc.png",
         isOrg: true,
       },
+      {
+        name: "Lody",
+        href: "https://lody.ai",
+        avatar: "/images/lody.png",
+        isOrg: true,
+      },
     ],
   },
   {

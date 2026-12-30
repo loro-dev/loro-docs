@@ -4,7 +4,18 @@ export default function Footer(): JSX.Element {
   const year = new Date().getFullYear();
   return (
     <footer className="mx-5 md:mx-15 h-[85px] flex flex-row justify-between items-center text-black/80 dark:text-white/60">
-      <div className="text-black/60 dark:text-white/60">Loro {year} ©</div>
+      <div className="flex items-center space-x-3 text-black/60 dark:text-white/60">
+        <span>Loro {year} ©</span>
+        <span aria-hidden="true">·</span>
+        <a
+          href="https://lody.ai"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hover:text-black dark:hover:text-white transition-colors"
+        >
+          Lody
+        </a>
+      </div>
       <div className="flex flex-row space-x-2">
         <a
           href="https://twitter.com/loro_dev"
