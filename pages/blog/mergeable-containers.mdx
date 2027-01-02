@@ -2,7 +2,7 @@
 title: "Mergeable Containers: Fixing Concurrent Child Creation"
 date: 2026/06/09
 description: "How Loro Mergeable Containers resolve concurrent child container creation on the same map key without data loss, using deterministic container IDs."
-image: "/images/blog-mergeable-containers.png"
+image: "/images/blog-mergeable-containers.jpg"
 ---
 
 # Mergeable Containers: Fixing Concurrent Child Creation
@@ -13,7 +13,7 @@ import Authors, { Author } from "../../components/authors";
   <Author name="Zixuan Chen" link="https://github.com/zxch3n/" />
 </Authors>
 
-![Mergeable Containers overview](/images/blog-mergeable-containers.png)
+![Mergeable Containers overview](/images/blog-mergeable-containers.jpg)
 
 Two users are offline. Both add content to the same empty note. They come back online, sync finishes, and one user's edits seem to disappear.
 

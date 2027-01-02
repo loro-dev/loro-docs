@@ -75,7 +75,7 @@ Dropbox is a file data synchronization software. Initially, Dropbox treated file
 
 Today, when multiple people move the same file concurrently and attempt to save their changes, Dropbox detects a conflict. In this scenario, it typically saves one version of the original file and creates a new ["conflicted copy"](https://help.dropbox.com/organize/conflicted-copy) for the changes made by one of the users.
 
-![Solution for conflicts when moving files with Dropbox](./movable-tree/dropbox_move.gif)
+<video autoPlay loop muted playsInline className="my-4 w-full rounded-lg" aria-label="Solution for conflicts when moving files with Dropbox"><source src="/videos/movable-tree-dropbox-move.mp4" type="video/mp4" /></video>
 
 <Caption>
   The image shows the conflict that occurs when A is moved to the B folder and B
@@ -179,7 +179,7 @@ The following animated GIF demonstrates the process executed by `Peer1`:
 5. Received `Peer0`'s moving `B` to have `C` as its parent.
 
 <div style={{ filter: "invert(1) hue-rotate(180deg)" }}>
-  ![](./movable-tree/undo-do-redo.gif)
+  <video autoPlay loop muted playsInline className="my-4 w-full rounded-lg" aria-label="Undo-do-redo cycle resolution in movable tree CRDT"><source src="/videos/movable-tree-undo-do-redo.mp4" type="video/mp4" /></video>
 </div>
 
 The queue at the top right of the animation represents the order of local operations and newly received updates. The interpretation of each element in each `Block` is as follows:
@@ -358,4 +358,4 @@ This article discusses why implementing Movable Tree CRDTs is difficult, and pre
 
 For implementation, Loro has integrated **_[A highly-available move operation for replicated trees](https://martin.kleppmann.com/2021/10/07/crdt-tree-move-operation.html)_** to implement the hierarchical movement of the Tree, and integrated the `Fractional Index` implementation by [drifting-in-space](https://github.com/drifting-in-space/fractional_index) to achieve the movement between child nodes. This can meet the needs of various application scenarios.
 
-If you are developing collaborative applications or are interested in CRDT algorithms, you are welcome to join [our community](https://discord.gg/tUsBSVfqzf).
+If you are developing collaborative applications or are interested in CRDT algorithms, you are welcome to join [our community](https://discord.com/invite/tUsBSVfqzf).

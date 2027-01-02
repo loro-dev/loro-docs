@@ -79,7 +79,7 @@ export default {
     link: "https://github.com/loro-dev/loro",
   },
   chat: {
-    link: "https://discord.gg/tUsBSVfqzf",
+    link: "https://discord.com/invite/tUsBSVfqzf",
   },
   navbar: {
     extraContent: <LanguageDropdown />,
