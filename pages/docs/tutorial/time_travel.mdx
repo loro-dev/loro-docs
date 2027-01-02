@@ -1,6 +1,6 @@
 ---
 keywords: "crdt, time travel, history, checkout, version control"
-description: "time travel in Loro"
+description: "Use Loro's built-in time travel and checkout APIs to inspect historical CRDT document states, compare versions, and build Git-like history playback."
 ---
 
 # How to Use Time Travel in Loro
@@ -11,7 +11,7 @@ frontiers([Learn more about frontiers](/docs/advanced/version_deep_dive#frontier
 
 Note that using `doc.checkout(frontiers)` to jump to a specific version places
 the document in a detached state, preventing further edits. To learn more, see
-[_Attached/Detached Status_](/docs/advanced/doc_state_and_oplog#attacheddetached-status).
+[_Attached/Detached Status_](/docs/concepts/oplog_docstate#attacheddetached-status).
 To continue editing, reattach the document to the latest version using
 `doc.attach()`. This design is temporary and will be phased out once we have a
 more refined version control API in place.

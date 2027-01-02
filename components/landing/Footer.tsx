@@ -18,7 +18,7 @@ export default function Footer(): JSX.Element {
       </div>
       <div className="flex flex-row space-x-2">
         <a
-          href="https://twitter.com/loro_dev"
+          href="https://x.com/loro_dev"
           target="_blank"
           rel="noopener noreferrer"
           className="nx-p-2 nx-text-current mr-4"

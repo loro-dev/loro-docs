@@ -1,3 +1,7 @@
+---
+description: "Learn what Conflict-free Replicated Data Types (CRDTs) are, how they enable real-time collaboration without central coordination, and how CRDTs compare to OT."
+---
+
 import Image from "next/image";
 
 # What are CRDTs
@@ -11,7 +15,7 @@ CRDT is often used in collaborative software, such as scenarios where multiple
 users need to work together to edit/read a shared document, database, or state.
 It can be used in database software, text editing software, chat software, etc.
 
-# What problems does CRDT solve?
+## What problems does CRDT solve?
 
 For example, a scenario where multiple users edit the same document online at
 the same time.
@@ -27,7 +31,7 @@ other users via P2P. It is known as **partitioning fault tolerance**. This
 allows CRDT to support **decentralized** applications very well: synchronization
 can be done even without a centralized server.
 
-# The Emergence of CRDTs
+## The Emergence of CRDTs
 
 The formal concept of Conflict-free Replicated Data Types (CRDTs) was first
 introduced in Marc Shapiro's 2011 paper,
@@ -83,7 +87,7 @@ and consistency in a very small part of the design space, i.e., in the presence
 of partitions; in fact, the design of the tradeoff between C and A is very
 flexible. A good example is CRDT.)
 
-# A simple CRDT case
+## A simple CRDT case
 
 We can use a few simple examples to get a general idea of how CRDTs achieve
 **Strong Eventual Consistency**.
@@ -119,7 +123,7 @@ Both of these methods are CRDTs, and they both satisfy the following properties
 - There is no possibility of conflict between multiple updates
 - Final consistency can always be guaranteed
 
-# Introduction to the Principle
+## Introduction to the Principle
 
 There are two types of CRDTs: Op-based CRDTs and State-based CRDTs. This article
 focuses on the concept of Op-based CRDTs.
@@ -134,7 +138,7 @@ operations occur. To address this, Op-based CRDTs require that all possible
 parallel Operations be commutative, satisfying the final consistency
 requirement.
 
-# Comparison of CRDT and OT
+## Comparison of CRDT and OT
 
 Both CRDT and [Operation Transformation(OT)][ot] can be used in online
 collaborative applications, with the following differences

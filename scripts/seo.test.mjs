@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 import chineseRoutes from "../lib/chinese-routes.mjs";
-import { getPageUrls, hasChineseTranslation, normalizePath } from "../lib/seo.mjs";
+import { buildStructuredData, getPageUrls, hasChineseTranslation, normalizePath } from "../lib/seo.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8");
@@ -54,5 +54,56 @@ test("content does not contain nested URL schemes or punctuation inside known li
     const source = read(`pages/${file}`);
     assert.doesNotMatch(source, /https?:\/\/(?:github|twitter)\.com\/https?:\/\//, file);
     assert.doesNotMatch(source, /https:\/\/loro\.dev\/blog\/loro-richtext(?:。|%E3%80%82)/i, file);
+    assert.doesNotMatch(source, /https?:\/\/www\.loro\.dev/i, file);
+    assert.doesNotMatch(
+      source,
+      /\/docs\/advanced\/(?:replayable_event_graph|event_graph_walker|doc_state_and_oplog|shallow_snapshot)\b/,
+      file
+    );
   }
+});
+
+test("structured data emits Organization, SoftwareSourceCode, BlogPosting, TechArticle, and ItemList", () => {
+  const home = buildStructuredData({
+    pathname: "/",
+    pageTitle: "Loro",
+    description: "Loro CRDT",
+    ogImage: "https://loro.dev/og-image.jpg",
+  });
+  const homeTypes = home["@graph"].map((n) => n["@type"]);
+  assert.ok(homeTypes.includes("Organization"));
+  assert.ok(homeTypes.includes("WebSite"));
+  assert.ok(homeTypes.includes("SoftwareSourceCode"));
+
+  const post = buildStructuredData({
+    pathname: "/blog/v1.0",
+    pageTitle: "Loro 1.0 – Loro",
+    description: "Loro 1.0 release",
+    ogImage: "https://loro.dev/og-image.jpg",
+    datePublished: "2024-10-21T00:00:00.000Z",
+    dateModified: "2025-11-10T00:00:00.000Z",
+  });
+  assert.equal(post["@graph"][0]["@type"], "BlogPosting");
+  assert.equal(post["@graph"][0].datePublished, "2024-10-21T00:00:00.000Z");
+  assert.equal(post["@graph"][0].dateModified, "2025-11-10T00:00:00.000Z");
+
+  const doc = buildStructuredData({
+    pathname: "/docs/concepts/crdt",
+    pageTitle: "CRDT – Loro",
+    description: "What are CRDTs",
+    ogImage: "https://loro.dev/og-image.jpg",
+    datePublished: "2024-01-01T00:00:00.000Z",
+    dateModified: "2025-11-10T00:00:00.000Z",
+  });
+  assert.equal(doc["@graph"][0]["@type"], "TechArticle");
+
+  const blogIndex = buildStructuredData({
+    pathname: "/blog",
+    pageTitle: "Loro Blog",
+    description: "Loro Blog",
+    ogImage: "https://loro.dev/og-image.jpg",
+    blogItems: [{ name: "Loro 1.0", url: "https://loro.dev/blog/v1.0" }],
+  });
+  assert.equal(blogIndex["@graph"][0]["@type"], "ItemList");
+  assert.equal(blogIndex["@graph"][0].numberOfItems, 1);
 });

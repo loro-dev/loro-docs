@@ -4,14 +4,15 @@
         <title>Loro Changelog</title>
         <link>https://loro.dev/changelog/</link>
         <description>Changelog of Loro CRDT.</description>
-        <lastBuildDate>Wed, 30 Sep 2026 01:31:16 GMT</lastBuildDate>
+        <lastBuildDate>Sat, 02 Jan 2027 06:27:23 GMT</lastBuildDate>
         <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
         <generator>https://github.com/jpmonette/feed</generator>
         <item>
             <title><![CDATA[Release Loro v1.9.0]]></title>
             <link>https://loro.dev/changelog/v1.9.0</link>
             <guid>https://loro.dev/changelog/v1.9.0</guid>
-            <pubDate>Mon, 10 Nov 2025 08:00:00 GMT</pubDate>
+            <pubDate>Sun, 09 Nov 2025 16:00:00 GMT</pubDate>
+            <description><![CDATA[Release notes for Loro v1.9.0: RFC 9535 JSONPath compliance, first-class WASM sourcemaps, esbuild/rsbuild and Bun improvements, and faster JS events.]]></description>
             <content:encoded><![CDATA[<h2>Highlights</h2>
 <ul>
 <li>JSONPath queries are now RFC 9535 compliant across both Rust and WASM bindings. A new parser, evaluator, and conformance test suite (PR #848, commit <code>21d13218</code>) unlock richer filters like <code>in</code> and <code>contains</code> while delivering clearer error messages. Thanks @zolero!</li>
@@ -46,7 +47,8 @@
             <title><![CDATA[Release Loro v1.8.0]]></title>
             <link>https://loro.dev/changelog/v1.8.0</link>
             <guid>https://loro.dev/changelog/v1.8.0</guid>
-            <pubDate>Mon, 22 Sep 2025 07:00:00 GMT</pubDate>
+            <pubDate>Sun, 21 Sep 2025 16:00:00 GMT</pubDate>
+            <description><![CDATA[Release notes for Loro v1.8.0, detailing new features, API improvements, performance optimizations, and fixes for Loro CRDT across Rust and JS.]]></description>
             <content:encoded><![CDATA[<p>Events now fire <strong>synchronously</strong></p>
 <p>In the JavaScript package <code>loro-crdt@1.8.0</code>, we changed event emission from <strong>“after a microtask”</strong> to <strong>synchronous</strong> dispatch. This makes event handling simpler and less error‑prone.</p>
 <h3>Why we changed it</h3>
@@ -72,7 +74,8 @@
             <title><![CDATA[Release Loro v1.6.0]]></title>
             <link>https://loro.dev/changelog/v1.6.0</link>
             <guid>https://loro.dev/changelog/v1.6.0</guid>
-            <pubDate>Fri, 29 Aug 2025 07:00:00 GMT</pubDate>
+            <pubDate>Thu, 28 Aug 2025 16:00:00 GMT</pubDate>
+            <description><![CDATA[Release notes for Loro v1.6.0, covering CRDT container updates, rich text and tree improvements, TypeScript/WASM refinements, and bug fixes.]]></description>
             <content:encoded><![CDATA[<p>Snapshot import speed is now 2x.</p>
 <p>This is implemented by skipping the scan when importing a snapshot, which avoids running the decompression during the import process (but we need to ensure the parent-child link is still accessible in Arena). It also skips the checksum check in the import_all method on MemKV because we already check the checksum in the header of the snapshot/update.</p>
 <h2>v1.0.0 vs v1.6.0</h2>
@@ -172,7 +175,8 @@
             <title><![CDATA[Release Loro Inspector v0.1.0]]></title>
             <link>https://loro.dev/changelog/inspector-v0.1.0</link>
             <guid>https://loro.dev/changelog/inspector-v0.1.0</guid>
-            <pubDate>Wed, 30 Apr 2025 07:00:00 GMT</pubDate>
+            <pubDate>Tue, 29 Apr 2025 16:00:00 GMT</pubDate>
+            <description><![CDATA[Release notes for Loro Inspector v0.1.0: browse live Loro document state, inspect full edit history, and time travel across versions right in the browser.]]></description>
             <content:encoded><![CDATA[<p>Try it here: <a href="https://inspector.loro.dev/">Loro Inspector</a></p>
 <p>Now you can directly browse the current state and complete edit history of your Loro 
 documents in the browser. You can also use this tool to time travel to any version 
@@ -183,7 +187,8 @@ in the history of your Loro document.</p>
             <title><![CDATA[Release Loro v1.5.0]]></title>
             <link>https://loro.dev/changelog/v1.5.0</link>
             <guid>https://loro.dev/changelog/v1.5.0</guid>
-            <pubDate>Fri, 04 Apr 2025 07:00:00 GMT</pubDate>
+            <pubDate>Thu, 03 Apr 2025 16:00:00 GMT</pubDate>
+            <description><![CDATA[Release notes for Loro v1.5.0, introducing new Loro CRDT APIs, container improvements, faster synchronization performance, and stability fixes.]]></description>
             <content:encoded><![CDATA[<h2>New</h2>
 <h3>1. New Hooks</h3>
 <p><code>doc.subscribePreCommit(listener)</code> - Modify commit options before processing:</p>
@@ -284,7 +289,8 @@ shared and accessed in parallel across multiple threads without triggering the p
             <title><![CDATA[Release Loro v1.4.7]]></title>
             <link>https://loro.dev/changelog/v1.4.7</link>
             <guid>https://loro.dev/changelog/v1.4.7</guid>
-            <pubDate>Tue, 01 Apr 2025 07:00:00 GMT</pubDate>
+            <pubDate>Mon, 31 Mar 2025 16:00:00 GMT</pubDate>
+            <description><![CDATA[Release notes for Loro v1.4.7, including targeted stability fixes, edge-case CRDT merge repairs, and compatibility updates for Rust and WebAssembly.]]></description>
             <content:encoded><![CDATA[<h2>New</h2>
 <ul>
 <li>You can get the version of Loro by <code>LORO_VERSION</code></li>
@@ -308,7 +314,8 @@ shared and accessed in parallel across multiple threads without triggering the p
             <title><![CDATA[Release Loro v1.4.0]]></title>
             <link>https://loro.dev/changelog/v1.4.0</link>
             <guid>https://loro.dev/changelog/v1.4.0</guid>
-            <pubDate>Thu, 13 Feb 2025 08:00:00 GMT</pubDate>
+            <pubDate>Wed, 12 Feb 2025 16:00:00 GMT</pubDate>
+            <description><![CDATA[Release notes for Loro v1.4.0, covering new CRDT capabilities, encoding and query enhancements, developer experience improvements, and bug fixes.]]></description>
             <content:encoded><![CDATA[<h2>New</h2>
 <ul>
 <li>add <code>unsubscribe()</code> for Subscription.</li>
@@ -326,7 +333,8 @@ shared and accessed in parallel across multiple threads without triggering the p
             <title><![CDATA[Release Loro v1.3.0]]></title>
             <link>https://loro.dev/changelog/v1.3.0</link>
             <guid>https://loro.dev/changelog/v1.3.0</guid>
-            <pubDate>Thu, 09 Jan 2025 08:00:00 GMT</pubDate>
+            <pubDate>Wed, 08 Jan 2025 16:00:00 GMT</pubDate>
+            <description><![CDATA[Release notes for Loro v1.3.0, featuring updates to Loro CRDT containers, synchronization APIs, performance improvements, and bug fixes.]]></description>
             <content:encoded><![CDATA[<h2>New</h2>
 <ul>
 <li>UndoManager&#39;s <code>onPush</code> now can access the change event.</li>
@@ -353,7 +361,8 @@ shared and accessed in parallel across multiple threads without triggering the p
             <title><![CDATA[Release Loro v1.2.0]]></title>
             <link>https://loro.dev/changelog/v1.2.0</link>
             <guid>https://loro.dev/changelog/v1.2.0</guid>
-            <pubDate>Tue, 10 Dec 2024 08:00:00 GMT</pubDate>
+            <pubDate>Mon, 09 Dec 2024 16:00:00 GMT</pubDate>
+            <description><![CDATA[Release notes for Loro v1.2.0, including new CRDT features, document synchronization enhancements, API additions, and stability fixes across Rust and JS.]]></description>
             <content:encoded><![CDATA[<h2>New</h2>
 <ul>
 <li>Add <code>isDeleted()</code> method to all container types (Text, Map, List, Tree, etc.)</li>
@@ -386,7 +395,8 @@ shared and accessed in parallel across multiple threads without triggering the p
             <title><![CDATA[Release Loro v1.1.0]]></title>
             <link>https://loro.dev/changelog/v1.1.0</link>
             <guid>https://loro.dev/changelog/v1.1.0</guid>
-            <pubDate>Sat, 09 Nov 2024 08:00:00 GMT</pubDate>
+            <pubDate>Fri, 08 Nov 2024 16:00:00 GMT</pubDate>
+            <description><![CDATA[Release notes for Loro v1.1.0, covering CRDT runtime improvements, API refinements, bug fixes, and cross-platform Rust and WebAssembly updates.]]></description>
             <content:encoded><![CDATA[<h2>New</h2>
 <h3>LoroDoc</h3>
 <ul>
@@ -431,7 +441,8 @@ shared and accessed in parallel across multiple threads without triggering the p
             <title><![CDATA[Release Loro v1.0.0]]></title>
             <link>https://loro.dev/changelog/v1.0.0-beta</link>
             <guid>https://loro.dev/changelog/v1.0.0-beta</guid>
-            <pubDate>Mon, 21 Oct 2024 07:00:00 GMT</pubDate>
+            <pubDate>Sun, 20 Oct 2024 16:00:00 GMT</pubDate>
+            <description><![CDATA[Release notes for Loro v1.0.0: stable binary encoding format, faster document import/export, Git-like version control, and shallow snapshot support.]]></description>
             <content:encoded><![CDATA[<p>We are very excited to announce the release of Loro v1.0, a major milestone.</p>
 <p>It has a stable encoding format, faster document import and export speed, better version control capabilities, and a shallow snapshot. For more information, please check <a href="https://loro.dev/blog/v1.0">the blog</a>.</p>
 <p>The following are the specific API changes:</p>
