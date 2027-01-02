@@ -2,7 +2,7 @@
 title: crdt-richtext - Rust implementation of Peritext and Fugue
 date: 2023/04/20
 keywords: crdt, richtext, peritext, fugue, loro
-description: Presenting the early Rust crate that combined Peritext and Fugue's power with impressive performance, tailored specifically for rich text. This work later informed Loro's rich text CRDT.
+description: "Inside crdt-richtext, an early Rust crate combining Peritext and Fugue for high-performance collaborative rich text that shaped Loro's Rich Text CRDT."
 tag: richtext
 # ogImage: /images/blog/joining-vercel/x-card.png
 ---
@@ -18,9 +18,9 @@ import Authors, { Author } from "../../components/authors";
   />
 </Authors>
 
-Presenting an early Rust crate that combines [Peritext](https://inkandswitch.com/peritext) and [Fugue](https://arxiv.org/abs/2305.00583)'s power with impressive performance, tailored specifically for rich text. This work later informed **[Loro](https://www.loro.dev/)**'s rich text CRDT.
+Presenting an early Rust crate that combines [Peritext](https://inkandswitch.com/peritext) and [Fugue](https://arxiv.org/abs/2305.00583)'s power with impressive performance, tailored specifically for rich text. This work later informed **[Loro](https://loro.dev/)**'s rich text CRDT.
 
-# What’s Peritext
+## What’s Peritext
 
 [Peritext: A CRDT for Rich-Text Collaboration](https://inkandswitch.com/peritext)
 
@@ -50,7 +50,7 @@ Additionally, Peritext manages conflicts between style and text edits. In the sa
 
 What’s more, Peritext takes into account different expectations for expanding styles. For example, if you type after a bold text, you would typically want the new text to continue being bold. However, if you're typing after a hyperlink or a comment, you likely wouldn't want the new input to become part of the hyperlink or comment.
 
-# What’s Fugue
+## What’s Fugue
 
 Fugue is a new CRDT text algorithm, presented in _[The Art of the Fugue: Minimizing Interleaving in Collaborative Text Editing](https://arxiv.org/abs/2305.00583)_ by [Matthew Weidner](https://arxiv.org/search/cs?searchtype=author&query=Weidner%2C+M) et al., nicely solves **the interleaving problem**.
 
@@ -88,7 +88,7 @@ Source: Weidner, M., Gentle, J., & Kleppmann, M. (2023). The Art of the Fugue: M
 
 However, we can still minimize the chance of interleaving. Fugue introduces the concept of **maximal non-interleaving** and solves it with an elegant algorithm that is easy to optimize. The definition of _maximal non-interleaving_ makes a lot of sense to me and leaves little room for ambiguity. I won't reiterate the definition here. But the basic idea is first to solve forward interleaving by leftOrigin. If there is still ambiguity, then solve the backward interleaving by rightOrigin. (The leftOrigin and rightOrigin refer to the ids of the original neighbors when the character is inserted, just like Yjs)
 
-# CRDT-Richtext
+## CRDT-Richtext
 
 Based on the algorithms of Peritext and Fugue, we made `crdt-richtext`, a lib written in Rust that provides a wasm interface. It’s available on [crates.io](http://crates.io) and npm now.
 
@@ -205,7 +205,7 @@ We will run millions of Fuzzing Tests after making big changes. The fuzzer can h
 
 We use fuzzing tests in Loro's CRDTs too. This test suite is like our safety net when we're making big tweaks to the code. It's great at spotting all our little slip-ups.
 
-# Performance
+## Performance
 
 ## Benchmark
 
@@ -249,6 +249,6 @@ It is worth noting that:
 - The encoding of `yjs`, `ywasm`, and `loro-wasm` still contains redundancy that can be compressed significantly. For more details, see [the full report](https://loro.dev/docs/performance/docsize).
 - At the time of this 2023 benchmark, `loro-wasm` and `fugue` only supported plain text.
 
-# Discussion
+## Discussion
 
 [CRDT-richtext: Rust implementation of Peritext and Fugue | Hacker News](https://news.ycombinator.com/item?id=35988046)

@@ -1,10 +1,7 @@
 ---
 title: "Loro: Reimagine State Management with CRDTs"
 date: 2023/11/13
-description:
-  "Loro, our high-performance CRDTs library, is now open source.  In this
-  article, we share our vision for the local-first software development
-  paradigm, why we're excited about it, and the current status of Loro."
+description: "Introducing open-source Loro: a high-performance CRDT library with rich text, movable trees, version control, and time travel for local-first applications."
 ---
 
 # Loro: Reimagine State Management with CRDTs
@@ -75,7 +72,7 @@ consistency". As long as all nodes receive the same set of updates, regardless
 of the order, their data states will eventually be consistent.
 
 > For more details, visit
-> [What are CRDTs](https://www.loro.dev/docs/concepts/crdt)
+> [What are CRDTs](https://loro.dev/docs/concepts/crdt)
 
 </details>
 
@@ -251,7 +248,7 @@ The image below shows an example of merging versions 2@1 and 1@2 using this
 algorithm on a DAG. The algorithm needs to revert to the lowest common ancestor
 version 0@1 and apply all subsequent operations from there (a total of four
 operations). For a better understanding of this image, refer to
-[https://www.loro.dev/docs/advanced/version_deep_dive](https://www.loro.dev/docs/advanced/version_deep_dive)
+[/docs/tutorial/version](/docs/tutorial/version)
 
 ![Untitled](./loro-now-open-source/Untitled%201.png)
 
@@ -322,7 +319,7 @@ minimal code. We also extensively reuse it to fulfill various requirements,
 highlighting Rust's impressive type expression capabilities.
 
 Internally, we've
-[separated the document's state from its history](https://www.loro.dev/docs/advanced/doc_state_and_oplog).
+[separated the document's state from its history](/docs/concepts/oplog_docstate).
 The state represents the current form of the document, akin to Git's HEAD
 pointer, while the document's history resembles the complete operation history
 behind Git. Hence, multiple document states can correspond to the same history.

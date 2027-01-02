@@ -1,6 +1,6 @@
 ---
 keywords: "loro, yjs, automerge, diamond-type, benchmark, document size, crdt"
-description: "Comparing the document size of Loro and popular CRDTs"
+description: "Benchmark comparison of encoded Loro CRDT document sizes versus Yjs and Automerge across real-world text editing traces, snapshots, and update payloads."
 ---
 
 # Document Size

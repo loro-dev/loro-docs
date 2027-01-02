@@ -1,6 +1,6 @@
 ---
 keywords: "tree crdt, move operation, fractional index, hierarchical, tree"
-description: "how to use loro tree crdt and show all APIs of loro tree crdt."
+description: "Learn how to use Loro's Movable Tree CRDT for collaborative hierarchies, drag-and-drop reordering with Fractional Indexing, and per-node Map metadata."
 ---
 
 # Tree
@@ -11,7 +11,7 @@ In addition to this, Loro further employs **Fractional Index** (an algorithm use
 
 ## Node Data
 
-Loro associates a [Map](https://www.loro.dev/docs/tutorial/map) with each tree node, serving as a data container for the node, allowing you to nest any data structure supported by Loro.
+Loro associates a [Map](https://loro.dev/docs/tutorial/map) with each tree node, serving as a data container for the node, allowing you to nest any data structure supported by Loro.
 
 > Note: The associated Map Container is considered a child of the Tree Container within the Loro documentation hierarchy.
 
@@ -35,7 +35,7 @@ created by multiple peers at the same key, use a mergeable child such as
 
 In certain scenarios such as graphic design or file systems, where sibling nodes may also require a sequential relationship, we have introduced `Fractional Index` in Loro to support this capability. You can read more about `Fractional Index` in the [Figma blog](https://www.figma.com/blog/realtime-editing-of-ordered-sequences). In simple terms, `Fractional Index` assigns a sortable value to each object, and if a new insertion occurs between two objects, the `Fractional Index` of the new object will be between the left and right values. The rust-based `Fractional Index` [implementation of Drifting-in-Space](https://github.com/drifting-in-space/fractional_index) has good design and minimal document size growth in most cases. We forked it and made a simple extension for use in Loro.
 
-Whenever a new tree node is created or a node is moved to a new position, Loro will generate a `Fractional Index` for the node based on its position to sort among sibling nodes. In collaborative environments, conflicts with `Fractional Indexes` can arise, such as different nodes having the same `Fractional Index` or the situation where the calculation of a new node's position results in the same `Fractional Index` on both sides. We will discuss the corresponding conflict resolution methods in detail in [the blog post](https://www.loro.dev/blog/movable-tree).
+Whenever a new tree node is created or a node is moved to a new position, Loro will generate a `Fractional Index` for the node based on its position to sort among sibling nodes. In collaborative environments, conflicts with `Fractional Indexes` can arise, such as different nodes having the same `Fractional Index` or the situation where the calculation of a new node's position results in the same `Fractional Index` on both sides. We will discuss the corresponding conflict resolution methods in detail in [the blog post](https://loro.dev/blog/movable-tree).
 
 You should call `enable_fractional_index(jitter: number)` to enable `Fractional Index`.
 

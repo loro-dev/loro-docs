@@ -2,7 +2,7 @@
 title: "Loro 1.0"
 date: 2024/10/23
 keywords: "loro, crdt, event graph walker"
-description: "Announcing Loro 1.0: Introducing a stable encoding schema, 10-100x faster document import, advanced version control, and more for efficient real-time collaboration and local-first software development."
+description: "Loro 1.0 introduces a stable binary encoding format, 10-100x faster document loading, Git-like version control, and shallow snapshots for production CRDT apps."
 image: https://i.ibb.co/T1x1bSf/IMG-8191.jpg
 ---
 
@@ -312,7 +312,7 @@ import Caption from "../../components/caption";
   playing={true}
 />
 
-[Event Graph Walker (Eg-walker)](/docs/advanced/event_graph_walker) is a pioneering collaboration algorithm that combines the strengths of
+[Event Graph Walker (Eg-walker)](/docs/concepts/event_graph_walker) is a pioneering collaboration algorithm that combines the strengths of
 Operational Transformation (OT) and CRDT, two widely used algorithms for real-time collaboration.
 
 While OT is centralized and CRDT is decentralized, OT traditionally had an advantage
@@ -343,7 +343,7 @@ September 2023. Prior to its official publication, Joseph Gentle shared an
 initial version of the algorithm in the Diamond-Type repository. Excited by
 the design, I implemented a similar algorithm in Loro two years ago. A brief
 introduction to this algorithm can be found
-[here](https://loro.dev/docs/advanced/event_graph_walker).
+[here](/docs/concepts/event_graph_walker).
 
 The properties of Eg-walker includes:
 
@@ -408,7 +408,7 @@ achievements
 
 By default, Loro stores the complete editing history of the document like Git,
 because
-[the Eg-walker algorithm needs to load edits that are parallel to them and to the least common ancestor when merging remote edits](https://loro.dev/docs/advanced/event_graph_walker).
+[the Eg-walker algorithm needs to load edits that are parallel to them and to the least common ancestor when merging remote edits](/docs/concepts/event_graph_walker).
 Shallow Snapshot is like Git's Shallow Clone, which can remove old historical
 operations that users don't need, greatly reducing document size and improving
 document import and export speed. This allows you to cold store document history
@@ -433,7 +433,7 @@ console.log(shallowSnapshotBytes.length); // 869
 ```
 
 For details on the implementation principle, see
-[Shallow Snapshot](/docs/advanced/shallow_snapshot).
+[Shallow Snapshot](/docs/concepts/shallow_snapshots).
 
 #### Optimized Document Format
 

@@ -1,6 +1,6 @@
 ---
 keywords: "loro, yjs, automerge, benchmark, memory, crdt"
-description: "CRDT benchmarks, comparing the performance of Loro and popular CRDTs"
+description: "CRDT performance benchmarks comparing Loro against Yjs and Automerge across real-world editing traces, document load time, memory usage, and merge speed."
 ---
 
 # JS/WASM Benchmarks

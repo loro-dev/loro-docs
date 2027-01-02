@@ -1,0 +1,177 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import matter from "gray-matter";
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const pagesDir = path.join(rootDir, "pages");
+const outPath = path.join(rootDir, "lib", "seo-metadata.generated.mjs");
+
+function loadExistingPageMeta() {
+  if (!existsSync(outPath)) return {};
+  try {
+    const file = readFileSync(outPath, "utf8");
+    const jsonMatch = file.match(/export default (\{[\s\S]*\});/);
+    if (!jsonMatch) return {};
+    return JSON.parse(jsonMatch[1]).pageMeta || {};
+  } catch {
+    return {};
+  }
+}
+
+function normalizeIsoDate(raw) {
+  if (!raw) return null;
+  if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+    return raw.toISOString();
+  }
+  const str = String(raw).trim();
+  if (!str) return null;
+  const slashMatch = str.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+  if (slashMatch) {
+    const [, y, m, d] = slashMatch;
+    return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}T00:00:00.000Z`;
+  }
+  const parsed = new Date(str);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+}
+
+function isShallowRepo() {
+  try {
+    return (
+      execFileSync("git", ["rev-parse", "--is-shallow-repository"], {
+        cwd: rootDir,
+        encoding: "utf8",
+      }).trim() === "true"
+    );
+  } catch {
+    return true;
+  }
+}
+
+function getHeadCommitDate() {
+  try {
+    return normalizeIsoDate(
+      execFileSync("git", ["log", "-1", "--format=%cI"], {
+        cwd: rootDir,
+        encoding: "utf8",
+      }).trim()
+    );
+  } catch {
+    return null;
+  }
+}
+
+const shallow = isShallowRepo();
+const existingPageMeta = loadExistingPageMeta();
+const headCommitDate = shallow ? getHeadCommitDate() : null;
+
+function getGitDates(relPath) {
+  if (shallow) {
+    return { first: null, last: null };
+  }
+  try {
+    const last = execFileSync(
+      "git",
+      ["log", "-1", "--format=%cI", "--", relPath],
+      { cwd: rootDir, encoding: "utf8" }
+    ).trim();
+    const all = execFileSync(
+      "git",
+      ["log", "--follow", "--format=%cI", "--", relPath],
+      { cwd: rootDir, encoding: "utf8" }
+    )
+      .trim()
+      .split("\n")
+      .filter(Boolean);
+    const first = all[all.length - 1] || last || null;
+    return {
+      first: normalizeIsoDate(first),
+      last: normalizeIsoDate(last),
+    };
+  } catch {
+    return { first: null, last: null };
+  }
+}
+
+function routeFromRel(relFromPages) {
+  const noExt = relFromPages.replace(/\.(mdx|md)$/, "");
+  const route = `/${noExt}`.replace(/\/index$/, "") || "/";
+  return route;
+}
+
+const files = readdirSync(pagesDir, { recursive: true })
+  .filter((f) => /\.(mdx|md)$/.test(f) && !f.split(path.sep).some((p) => p.startsWith("_")))
+  .sort();
+
+const pageMeta = {};
+const blogItems = [];
+const changelogItems = [];
+
+for (const relFromPages of files) {
+  const absPath = path.join(pagesDir, relFromPages);
+  const relFromRepo = path.join("pages", relFromPages);
+  const route = routeFromRel(relFromPages);
+  const raw = readFileSync(absPath, "utf8");
+  const { data } = matter(raw);
+
+  const fmPublished = normalizeIsoDate(data.date);
+  const fmModified = normalizeIsoDate(data.updatedAt || data.dateModified || data.updated);
+  const existing = existingPageMeta[route] || {};
+  const gitDates = getGitDates(relFromRepo);
+
+  const datePublished =
+    fmPublished ||
+    gitDates.first ||
+    gitDates.last ||
+    existing.datePublished ||
+    headCommitDate ||
+    null;
+
+  let dateModified =
+    fmModified ||
+    gitDates.last ||
+    existing.dateModified ||
+    datePublished ||
+    headCommitDate ||
+    null;
+
+  if (datePublished && dateModified && new Date(dateModified) < new Date(datePublished)) {
+    dateModified = datePublished;
+  }
+
+  const entry = {};
+  if (datePublished) entry.datePublished = datePublished;
+  if (dateModified) entry.dateModified = dateModified;
+  if (data.title) entry.title = String(data.title).trim();
+  pageMeta[route] = entry;
+
+  if (route.startsWith("/blog/") && data.title) {
+    blogItems.push({
+      url: `https://loro.dev${route}`,
+      name: String(data.title).trim(),
+      date: datePublished || "",
+    });
+  } else if (route.startsWith("/changelog/") && data.title) {
+    changelogItems.push({
+      url: `https://loro.dev${route}`,
+      name: String(data.title).trim(),
+      date: datePublished || "",
+    });
+  }
+}
+
+blogItems.sort((a, b) => b.date.localeCompare(a.date));
+changelogItems.sort((a, b) => b.date.localeCompare(a.date));
+
+const payload = {
+  pageMeta,
+  blogItems: blogItems.map(({ url, name }) => ({ url, name })),
+  changelogItems: changelogItems.map(({ url, name }) => ({ url, name })),
+};
+
+const content = `// Auto-generated by scripts/generate-seo-metadata.mjs. Do not edit manually.\nexport default ${JSON.stringify(payload, null, 2)};\n`;
+writeFileSync(outPath, content, "utf8");
+console.log(
+  `Generated lib/seo-metadata.generated.mjs (${Object.keys(pageMeta).length} routes, ${blogItems.length} blogs, ${changelogItems.length} changelogs, shallow=${shallow})`
+);

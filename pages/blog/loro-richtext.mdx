@@ -2,11 +2,7 @@
 title: "Introduction to Loro's Rich Text CRDT"
 date: 2024/01/22
 keywords: "loro, crdt, rich text, peritext, event graph walker, eg-walker, fugue"
-description:
-  This article presents the rich text CRDT algorithm implemented in Loro,
-  complying with Peritext's criteria for seamless rich text collaboration.
-  Furthermore, it can be built on top of any List CRDT algorithms and turn them
-  into rich text CRDTs.
+description: "How Loro's Rich Text CRDT combines Peritext and Fugue with Eg-walker to handle concurrent formatting, inline styles, and fast merges with low memory overhead."
 image: https://i.ibb.co/rsX5vR6/cover-long.png
 ---
 
@@ -45,7 +41,7 @@ provides a brief introduction.
 ## Background
 
 Loro is based on the
-[Event Graph Walker (Eg-walker)](/docs/advanced/replayable_event_graph) algorithm
+[Event Graph Walker (Eg-walker)](/docs/concepts/event_graph_walker) algorithm
 proposed by Joseph Gentle, but this algorithm cannot integrate the original
 version of Peritext. This motivates us to create a new rich text algorithm. It
 is independent of the specific List CRDTs, thus working nicely with Eg-walker, and is
@@ -600,7 +596,7 @@ applied to `DocState`. This architecture also makes time travel easier to
 implement.
 
 For more details, see the documentation on
-[DocState and OpLog](https://loro.dev/docs/advanced/doc_state_and_oplog).
+[DocState and OpLog](/docs/concepts/oplog_docstate).
 
 ![](./loro-richtext/apply_updates.png)
 

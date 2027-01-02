@@ -1,3 +1,7 @@
+---
+description: "Complete TypeScript and JavaScript API reference for loro-crdt: LoroDoc, LoroText, LoroMap, LoroList, LoroMovableList, LoroTree, UndoManager, and sync."
+---
+
 import styles from "../../../components/api-reference/api-reference.module.css";
 import Indent from "../../../components/api-reference/Indent";
 import Method from "../../../components/api-reference/Method";
@@ -12,7 +16,7 @@ import Method from "../../../components/api-reference/Method";
 
 Loro is a powerful Conflict-free Replicated Data Type (CRDT) library that enables real-time collaboration. If CRDTs are new to you, start with [What are CRDTs](/docs/concepts/crdt) for a gentle intro. This API reference provides comprehensive documentation for all classes, methods, and types available in the JavaScript/TypeScript binding.
 
-Note: Under the hood, Loro combines a Fugue-based CRDT core with Eg-walker-inspired techniques that use simple index operations and replay only the divergent history when merging. This yields fast local edits, efficient merges, and low overhead without permanent tombstones. See the primer [Event Graph Walker (Eg-walker)](/docs/advanced/event_graph_walker) and performance notes in the v1.0 blog (import/export speedups, shallow snapshots): https://loro.dev/blog/v1.0
+Note: Under the hood, Loro combines a Fugue-based CRDT core with Eg-walker-inspired techniques that use simple index operations and replay only the divergent history when merging. This yields fast local edits, efficient merges, and low overhead without permanent tombstones. See the primer [Event Graph Walker (Eg-walker)](/docs/concepts/event_graph_walker) and performance notes in the v1.0 blog (import/export speedups, shallow snapshots): https://loro.dev/blog/v1.0
 
 ## Pitfalls & Best Practices
 
@@ -2603,7 +2607,7 @@ Common CRDT containers for modeling JSON-like structures. See [Choosing CRDT Typ
 A rich text container supporting collaborative text editing with formatting. Supports overlapping marks (bold, italic, links) and
 stable cursors. The merge semantics avoid interleaving artifacts under concurrency (Fugue + Eg-walker ideas); you use simple index
 APIs and Loro handles index transformation.
-See [Text](/docs/tutorial/text), [Eg-walker](/docs/advanced/event_graph_walker), and the rich text blog: https://loro.dev/blog/loro-richtext
+See [Text](/docs/tutorial/text), [Eg-walker](/docs/concepts/event_graph_walker), and the rich text blog: https://loro.dev/blog/loro-richtext
 
 **⚠️ Critical: UTF-16 String Encoding**
 
@@ -3419,7 +3423,7 @@ Returns a container tree node `{ type: "Text", cid, value }` where `value` is a 
 
 An ordered list container for collaborative arrays. Uses index-based APIs; under concurrency, Loro transforms indices
 by replaying only the necessary portion of history (Eg-walker-inspired). See [List and Movable List](/docs/tutorial/list),
-[Choosing CRDT Types](/docs/concepts/choose_crdt_type), and [Eg-walker](/docs/advanced/event_graph_walker).
+[Choosing CRDT Types](/docs/concepts/choose_crdt_type), and [Eg-walker](/docs/concepts/event_graph_walker).
 
 **⚠️ Important: List vs Map for Coordinates**
 

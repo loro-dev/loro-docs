@@ -1,7 +1,7 @@
 ---
 title: "Mergeable Containers: Fixing Concurrent Child Creation"
 date: 2026/06/09
-description: "Mergeable Containers let Loro peers concurrently create the same child container under a Map key and still merge into one shared child, by deriving identity from the logical parent/key/type instead of the creation OpID."
+description: "How Loro Mergeable Containers resolve concurrent child container creation on the same map key without data loss, using deterministic container IDs."
 image: "/images/blog-mergeable-containers.png"
 ---
 

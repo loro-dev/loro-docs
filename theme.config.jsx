@@ -4,7 +4,8 @@ import { useConfig } from "nextra-theme-docs";
 import Image from "next/image";
 import Footer from "./components/landing/Footer";
 import LanguageDropdown from "./components/LanguageDropdown";
-import { getPageUrls } from "./lib/seo.mjs";
+import { buildStructuredData, getPageUrls } from "./lib/seo.mjs";
+import seoMetadata from "./lib/seo-metadata.generated.mjs";
 
 const DEFAULT_TITLE = "Loro – Reimagine state management with CRDTs";
 const DEFAULT_DESCRIPTION =
@@ -17,6 +18,39 @@ function formatPageTitle(metaTitle) {
   if (/loro/i.test(trimmed)) return trimmed;
   if (/[–-]\s*loro$/i.test(trimmed)) return trimmed;
   return `${trimmed} – Loro`;
+}
+
+function MainWrapper({ children }) {
+  const { asPath } = useRouter();
+  const config = useConfig();
+  const { pathname } = getPageUrls(asPath);
+  const isChangelogDetail = pathname.startsWith("/changelog/");
+  const meta = seoMetadata.pageMeta?.[pathname];
+  const title = config.title ?? config.frontMatter?.title ?? meta?.title;
+  const published = meta?.datePublished;
+
+  if (!isChangelogDetail || !title) {
+    return <>{children}</>;
+  }
+
+  return (
+    <>
+      <div className="mb-6">
+        <h1 className="nx-mt-2 nx-text-4xl nx-font-bold nx-tracking-tight nx-text-slate-900 dark:nx-text-slate-100">
+          {title}
+        </h1>
+        {published && (
+          <time
+            dateTime={published}
+            className="nx-mt-2 nx-block nx-text-sm nx-text-gray-500 dark:nx-text-gray-400"
+          >
+            {published.slice(0, 10)}
+          </time>
+        )}
+      </div>
+      {children}
+    </>
+  );
 }
 
 export default {
@@ -55,6 +89,7 @@ export default {
     text: "Loro 2024 ©",
     component: Footer,
   },
+  main: MainWrapper,
   head: () => {
     const config = useConfig();
     const { asPath } = useRouter();
@@ -68,9 +103,28 @@ export default {
     const metaImage = config.image ?? config.frontMatter?.image;
     const pageTitle = formatPageTitle(metaTitle);
     const ogImage = new URL(metaImage || DEFAULT_IMAGE, "https://loro.dev").href;
-    const ogType = normalizedPath.startsWith("/blog/")
-      ? "article"
-      : "website";
+    const isArticle =
+      normalizedPath.startsWith("/blog/") ||
+      normalizedPath.startsWith("/changelog/") ||
+      normalizedPath === "/docs" ||
+      normalizedPath.startsWith("/docs/");
+    const ogType =
+      normalizedPath.startsWith("/blog/") || normalizedPath.startsWith("/changelog/")
+        ? "article"
+        : "website";
+    const routeDates = seoMetadata.pageMeta?.[normalizedPath];
+    const datePublished = routeDates?.datePublished;
+    const dateModified = routeDates?.dateModified;
+    const structuredData = buildStructuredData({
+      pathname: normalizedPath,
+      pageTitle,
+      description: metaDescription,
+      ogImage,
+      datePublished,
+      dateModified,
+      blogItems: seoMetadata.blogItems,
+      changelogItems: seoMetadata.changelogItems,
+    });
 
     return (
       <>
@@ -85,11 +139,19 @@ export default {
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta httpEquiv="Content-Language" content="en" />
         <meta name="description" content={metaDescription} />
+        <meta property="og:site_name" content="Loro" />
+        <meta property="og:locale" content="en_US" />
         <meta property="og:description" content={metaDescription} />
         <meta property="og:url" content={canonicalUrl} />
         <meta property="og:type" content={ogType} />
         <meta property="og:title" content={pageTitle} />
         <meta property="og:image" content={ogImage} />
+        {isArticle && datePublished && (
+          <meta property="article:published_time" content={datePublished} />
+        )}
+        {isArticle && dateModified && (
+          <meta property="article:modified_time" content={dateModified} />
+        )}
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={pageTitle} />
         <meta name="twitter:description" content={metaDescription} />
@@ -102,6 +164,12 @@ export default {
         <link rel="alternate" hrefLang="en" href={canonicalUrl} />
         {chineseUrl && <link rel="alternate" hrefLang="zh" href={chineseUrl} />}
         <link rel="alternate" hrefLang="x-default" href={canonicalUrl} />
+        {structuredData && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+          />
+        )}
       </>
     );
   },

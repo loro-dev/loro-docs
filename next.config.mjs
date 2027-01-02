@@ -60,7 +60,7 @@ export default withNextra({
       },
       {
         source: '/docs/advanced/replayable_event_graph',
-        destination: '/docs/advanced/event_graph_walker',
+        destination: '/docs/concepts/event_graph_walker',
         permanent: true,
       },
       // Redirects for extracted concept documents
