@@ -1,11 +1,24 @@
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import matter from "gray-matter";
 
-const rootDir = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pagesDir = path.join(rootDir, "pages");
 const outPath = path.join(rootDir, "lib", "seo-metadata.generated.mjs");
+
+function loadExistingPageMeta() {
+  if (!existsSync(outPath)) return {};
+  try {
+    const file = readFileSync(outPath, "utf8");
+    const jsonMatch = file.match(/export default (\{[\s\S]*\});/);
+    if (!jsonMatch) return {};
+    return JSON.parse(jsonMatch[1]).pageMeta || {};
+  } catch {
+    return {};
+  }
+}
 
 function normalizeIsoDate(raw) {
   if (!raw) return null;
@@ -36,10 +49,27 @@ function isShallowRepo() {
   }
 }
 
+function getHeadCommitDate() {
+  try {
+    return normalizeIsoDate(
+      execFileSync("git", ["log", "-1", "--format=%cI"], {
+        cwd: rootDir,
+        encoding: "utf8",
+      }).trim()
+    );
+  } catch {
+    return null;
+  }
+}
+
 const shallow = isShallowRepo();
+const existingPageMeta = loadExistingPageMeta();
+const headCommitDate = shallow ? getHeadCommitDate() : null;
 
 function getGitDates(relPath) {
-  if (shallow) return { first: null, last: null };
+  if (shallow) {
+    return { first: null, last: null };
+  }
   try {
     const last = execFileSync(
       "git",
@@ -87,10 +117,25 @@ for (const relFromPages of files) {
 
   const fmPublished = normalizeIsoDate(data.date);
   const fmModified = normalizeIsoDate(data.updatedAt || data.dateModified || data.updated);
+  const existing = existingPageMeta[route] || {};
   const gitDates = getGitDates(relFromRepo);
 
-  const datePublished = fmPublished || gitDates.first || gitDates.last || null;
-  let dateModified = fmModified || gitDates.last || datePublished || null;
+  const datePublished =
+    fmPublished ||
+    gitDates.first ||
+    gitDates.last ||
+    existing.datePublished ||
+    headCommitDate ||
+    null;
+
+  let dateModified =
+    fmModified ||
+    gitDates.last ||
+    existing.dateModified ||
+    datePublished ||
+    headCommitDate ||
+    null;
+
   if (datePublished && dateModified && new Date(dateModified) < new Date(datePublished)) {
     dateModified = datePublished;
   }
