@@ -50,7 +50,7 @@ export default withNextra({
     return [
       {
         source: "/discord",
-        destination: "https://discord.gg/tUsBSVfqzf",
+        destination: "https://discord.com/invite/tUsBSVfqzf",
         permanent: false,
       },
       {

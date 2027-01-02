@@ -2,7 +2,7 @@
 title: "Loro Mirror: Make UI State Collaborative by Mirroring to CRDTs"
 date: 2025/09/22
 description: "Loro Mirror syncs a typed, immutable app-state view with a Loro CRDT document, letting React and UI frameworks collaborate with automatic diffs and undo."
-image: "/images/loro-mirror.png"
+image: "/images/loro-mirror.jpg"
 ---
 
 # Loro Mirror: Make UI State Collaborative by Mirroring to CRDTs
@@ -14,11 +14,11 @@ import Authors, { Author } from "../../components/authors";
 <Authors date="2025-09-22">
   <Author
     name="Zixuan Chen"
-    link="https://twitter.com/zx_loro"
+    link="https://x.com/zx_loro"
   />
 </Authors>
 
-![](/images/loro-mirror.png)
+![Loro Mirror architecture overview](/images/loro-mirror.jpg)
 
 **TL;DR.** Loro Mirror keeps a typed, immutable app‑state view in sync with a Loro CRDT document. Local `setState` edits become granular CRDT operations; incoming CRDT events update your state. You keep familiar React patterns and gain collaboration, offline edits, and history.
 

@@ -139,7 +139,7 @@ export default function CustomerWall() {
                                 className="flex items-center justify-center p-6 h-24 bg-zinc-800/30 border border-zinc-700/30 rounded-xl hover:border-zinc-600/50 hover:bg-zinc-800/50 transition-all duration-300 group"
                             >
                                 <img
-                                    src="/images/lody.png"
+                                    src="/images/lody.webp"
                                     alt="Lody"
                                     className="max-w-[100px] max-h-10 w-auto h-auto  "
                                 />
